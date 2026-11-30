@@ -51,7 +51,7 @@
 ## Worker 停用後（2026-11-30）
 
 - 用量告警（GitHub Actions `usage-alert.yml`、`scripts/usage_alert.py`）與灌票檢查已隨 Worker 停用移除，見 roadmap P3-5。
-- 正式 D1 完整備份在 repo 外（`C:\claude_code\cpbl-d1-backup-2026-11-30.sql`，含 voter／ip_hash，不可進 repo）。
+- 正式 D1 完整備份在 repo 外：`~/dev/cpbl-d1-backup-2026-11-30.sql`（repo 的上一層，不在任何 git repo 內；含 voter／ip_hash，不可進 repo）。
 
 ## 中職官網爬取（www.cpbl.com.tw）
 
