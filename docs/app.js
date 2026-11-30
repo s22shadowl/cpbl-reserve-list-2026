@@ -1,11 +1,10 @@
 "use strict";
-const API=IS_LOCAL?"http://localhost:8787":"https://cpbl-reserve-2026-api.cpbl-status.workers.dev";
 const GN={P:"投手",C:"捕手",I:"內野手",O:"外野手"}, GEN={P:"Pitchers",C:"Catchers",I:"Infielders",O:"Outfielders"}, GORD="PCIO";
 // TEAMS, NEUTRAL, deriveTheme(), themeDecls() come from theme.js (loaded first).
 // ageOn(), cornerBadge(), cardNote(), isRookie() come from card.js (loaded first); mineVsFans() from mine.js.
 // posMatch(), filterMatch(), railCounts() from filter.js; RANK_PREVIEW, rankParts(), rankToggleText() from rank.js. LIMIT comes from limit.js; FLAGS from flags.js; offAnswer() etc. from official.js (both loaded first).
-// statLine(), statTier(), statsShown(), tileTitle(), playerHead(), CAP_MSG come from stats.js; saveState(), needsConfirm(),
-// submitError(), sameTally(), statsStale(), hhmm() from status.js; isInAppBrowser(), isLineBrowser() from flags.js (loaded first).
+// statLine(), statTier(), statsShown(), tileTitle(), playerHead(), CAP_MSG come from stats.js; shareBlockReason() from status.js;
+// isInAppBrowser(), isLineBrowser() from flags.js (loaded first).
 const EXEMPT=[["foreign","洋將"],["training","自主／自行培訓"],["fa","行使國內 FA"],["expansion","擴編選秀被選走"],["removed","已非球員"]];
 const $=id=>document.getElementById(id);
 function el(tag,attrs={},...kids){
@@ -52,15 +51,9 @@ function initMode(){
 let DATA=null, AVAIL=[], T=null, ROSTER=[], BY={};
 // officialList = parsed official list file (flag on and file found); clubKept = this team's Set of ids the club kept
 let officialList=null, clubKept=null;
-// saved = submitted ids (Set), null while /mine is unknown; mineFailed = the last /mine read failed with saved unknown.
-// locked = the Worker says the official lists are out (single source: /mine). statsAt = last successful /stats read.
-let sel=new Set(), saved=null, savedAt=null, stats=null, saving=false, statsTimer=0;
-let locked=false, mineFailed=false, statsAt=0;
-// lockKnown: /mine has answered at least once (until then the hero must not promise that submitting still works).
-// mineSeq/statsSeq: only the latest request may write its answer; saveEpoch: a /mine that started before a
-// successful submit must not overwrite it. mineRetries: timed retries after a failed /mine (online/visibility also retry).
-let lockKnown=false, mineSeq=0, statsSeq=0, saveEpoch=0, mineRetries=0, mineRetryTimer=0;
-const MINE_RETRY_MS=10000, MINE_RETRY_MAX=3;
+// Submitting closed on 2026-11-30 (roadmap P3-4): RESULTS = data/results.json (final fan picks per team), stats = this team's entry.
+// Your own list is the local draft (sel); the answer key and "you vs most fans" use it once it is 1..LIMIT players.
+let sel=new Set(), stats=null, RESULTS=null;
 // listMode = 刪減 "cut" (starts with the whole team) or 挑選 "pick" (starts empty), per team in "rl-mode-<code>".
 // listModeArmed: an edited list needs a second press within 3 s to switch (switching replaces the list).
 let listMode="cut", listModeArmed=false, listModeTimer=0;
@@ -68,20 +61,9 @@ let listMode="cut", listModeArmed=false, listModeTimer=0;
 let pos="all", showFilter="all", q="", tab="pick";
 // rankOpen = the stats ranking shows ranks RANK_PREVIEW+1..LIMIT too; kept across re-renders, reset per team.
 let rankOpen=false;
-// After our own submit, cached /stats (edge + browser, max-age 60s) is older than what we just wrote; bypass it for a while.
-let freshUntil=0;
-const FRESH_MS=65000;
 
-function voterId(){
-  let v=store("rl-voter");
-  if(!v||!/^[0-9a-f-]{36}$/.test(v)){
-    v=crypto.randomUUID?crypto.randomUUID()
-      :"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
-    store("rl-voter",v);
-  }
-  return v;
-}
-const VOTER=voterId();
+// The draft as "your list" for comparisons: null while empty or over the limit (the untouched 刪減 start is the whole team).
+const myList=()=>sel.size&&sel.size<=LIMIT?sel:null;
 
 function sortP(a,b){return GORD.indexOf(a.g)-GORD.indexOf(b.g)||(+a.no)-(+b.no)||a.no.length-b.no.length}
 function posLabel(p){return p.p||GN[p.g]}
@@ -125,8 +107,7 @@ function route(){
   sel=draftOrStart(store("rl-draft-"+t.code));
   const clubIds=officialList&&officialList.teams[t.code];
   clubKept=Array.isArray(clubIds)?new Set(clubIds):null;
-  saved=null;savedAt=null;mineFailed=false;mineRetries=0;clearTimeout(mineRetryTimer);stats=null;statsAt=0;rankOpen=false;pos="all";showFilter="all";q="";$("q").value="";
-  disarmSave();
+  stats=RESULTS?RESULTS.teams[t.code]||{n:0,counts:{}}:{error:true};rankOpen=false;pos="all";showFilter="all";q="";$("q").value="";
   applyTheme(t);
   $("kicker").textContent=t.en+" · 2027 Reserve List";
   $("h1").textContent="排出你的"+t.name+" 60 人契約保留名單";
@@ -136,10 +117,8 @@ function route(){
   if(store("rl-tab")==="stats")tab="stats";
   setTab(tab);
   showOfficialCopy();
-  loadMine();
 }
 function showPicker(){
-  clearInterval(statsTimer);
   $("heroOff").hidden=true;
   applyTheme(NEUTRAL);
   $("kicker").textContent="CPBL · 2027 Reserve List";
@@ -338,9 +317,8 @@ function renderGroups(){
   if(!any)box.append(el("div",{class:"empty"},el("b",{text:"沒有符合條件的球員"}),"換個篩選條件試試。"));
   restoreFocus(box,focus);
 }
-// Every selection change goes through keepDraft(), which also cancels a pending 送出 confirmation (the count changed).
-// It also cancels a pending mode switch: the second press must not throw away an edit made after the first.
-function keepDraft(){store("rl-draft-"+T.code,JSON.stringify([...sel]));disarmSave();disarmListMode()}
+// Every selection change goes through keepDraft(), which cancels a pending mode switch: the second press must not throw away an edit made after the first.
+function keepDraft(){store("rl-draft-"+T.code,JSON.stringify([...sel]));disarmListMode()}
 function rosterIds(){return ROSTER.map(p=>p.id)}
 // The selection when entering a team or following another tab: the stored draft, else the mode's start (not saved as a draft).
 function draftOrStart(raw){
@@ -396,90 +374,6 @@ function switchListMode(){
   sel=listModeStart(listMode,rosterIds());keepDraft();renderAll();
 }
 $("modeBtn").onclick=$("modeHint").onclick=pressListMode;
-function fmt(t){const d=new Date(t);return isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()} ${hhmm(t)}`}
-// Submits lock for every team at once, but clubs announce one by one: only a team with an official list says it is out.
-const LOCKED_PRE="球團名單已公布，",LOCKED_WAIT="送出已截止，球團名單公布後即可對答案";
-const lockedMsg=()=>clubKept?LOCKED_PRE+"送出已截止":LOCKED_WAIT;
-const curSaveState=()=>saveState({saving,saved,sel,locked,mineFailed,limit:LIMIT});
-function renderStatus(){
-  const s=$("status"),btn=$("save");s.replaceChildren();
-  const k=curSaveState(),armed=saveArmed&&!k.disabled,why=saveBlockReason(k);
-  btn.disabled=k.disabled&&!why;
-  if(why)btn.setAttribute("aria-disabled","true");else btn.removeAttribute("aria-disabled");
-  btn.classList.toggle("dirty",!armed&&!k.disabled&&(k.kind==="changed"||k.kind==="unsent")); // no dot on a button that cannot be pressed (over the limit)
-  btn.classList.toggle("arm",armed);
-  btn.querySelector(".lb").textContent=armed?"確定送出？":k.label;
-  if(k.kind==="locked")btn.title=lockedMsg();else if(k.over)btn.title=`移出 ${k.over} 人後才能送出`;else btn.removeAttribute("title");
-  s.title=k.kind==="locked"?lockedMsg():"";
-  if(k.kind==="saving")s.append("送出中…");
-  else if(k.kind==="connecting")s.append("連線中…");
-  else if(k.kind==="locked")s.append(...(clubKept?[el("span",{class:"st-long",text:LOCKED_PRE})]:[]),"送出已截止"); // phones show the short half
-  else if(k.kind==="unknown")s.append(el("span",{class:"warn",text:"無法確認送出狀態"}));
-  else if(k.kind==="empty")s.append("點選球員加入名單");
-  else if(k.kind==="sent")s.append("已送出"+(savedAt?" "+fmt(savedAt):""));
-  else s.append(el("span",{class:"pend",text:k.kind==="changed"?"有未送出的變更":"尚未送出"})); // unsent is the normal state, not a warning
-}
-async function api(path,opts){
-  const r=await fetch(API+path,opts);const j=await r.json().catch(()=>({}));
-  if(!r.ok){const e=new Error(j.error||("http_"+r.status));e.code=j.error;e.status=r.status;throw e}
-  return j;
-}
-// Reads this device's submitted list and the lock flag. On failure an unknown saved list stays null (status shows
-// 無法確認送出狀態) and is retried when the connection or the page comes back; a known list is kept.
-async function loadMine(){
-  if(!T)return;
-  const code=T.code,seq=++mineSeq,epoch=saveEpoch;
-  clearTimeout(mineRetryTimer);
-  const stale=()=>!T||T.code!==code||seq!==mineSeq;
-  try{
-    const j=await api(`/mine?team=${code}&voter=${VOTER}`);
-    if(stale())return;
-    mineFailed=false;mineRetries=0;locked=j.locked===true;lockKnown=true;
-    if(epoch!==saveEpoch){showOfficialCopy();renderAll();return} // a submit finished meanwhile: its list is newer
-    if(Array.isArray(j.ids)){
-      saved=new Set(j.ids.filter(id=>BY[id]));savedAt=j.at;
-      if(!store("rl-draft-"+code)){sel=new Set(saved);keepDraft()}
-    }else{saved=new Set();savedAt=null}
-  }catch(e){
-    if(stale())return;
-    if(saved===null){
-      mineFailed=true;
-      if(mineRetries<MINE_RETRY_MAX){mineRetries++;mineRetryTimer=setTimeout(retryMine,MINE_RETRY_MS*mineRetries)}
-    }
-  }
-  showOfficialCopy();renderAll();
-}
-const retryMine=()=>{if(T&&saved===null&&mineFailed)loadMine()};
-window.addEventListener("online",retryMine);
-async function save(){
-  const why=saveBlockReason(curSaveState());if(why){toast(why);return}
-  if(saving||locked)return;
-  const code=T.code,name=T.name,ids=[...sel].sort();
-  if(needsConfirm(ids.length,LIMIT)&&!saveArmed){armSave(ids.length);return}
-  disarmSave();
-  saving=true;renderStatus();
-  try{
-    const body=JSON.stringify({team:code,voter:VOTER,ids});
-    const j=await api("/picks",{method:"POST",headers:{"Content-Type":"application/json"},body});
-    // The team may have changed while waiting: never record this answer as the new team's list.
-    const here=!!T&&T.code===code;
-    if(here){saveEpoch++;saved=new Set(ids);savedAt=j.at;mineFailed=false;stats=null;freshUntil=Date.now()+FRESH_MS}
-    // Switched teams while waiting: say which team the result belongs to.
-    toast((here?"":name+"：")+(ids.length?"已送出 "+ids.length+" 人名單":"已撤回你的名單"),"ok");
-  }catch(e){
-    toast(submitError(e.code,e.status));
-    if(e.code==="locked"){locked=true;lockKnown=true;showOfficialCopy();loadMine()}
-  }
-  saving=false;renderAll();loadStats(true);
-}
-// Submitting fewer than LIMIT players needs two presses, like 清空: the first arms the button for 3 s.
-let saveArmed=false,saveArmTimer=0;
-function armSave(n){
-  saveArmed=true;clearTimeout(saveArmTimer);
-  saveArmTimer=setTimeout(()=>{saveArmed=false;renderStatus()},3000);
-  renderStatus();toast(`名單未滿 ${LIMIT} 人，再按一次送出`);
-}
-function disarmSave(){clearTimeout(saveArmTimer);if(saveArmed){saveArmed=false;if(T)renderStatus()}}
 // 清空 needs two presses: the first arms the button for 3 s.
 let clearArmTimer=0;
 $("clear").onclick=()=>{
@@ -492,9 +386,8 @@ $("clear").onclick=()=>{
     return;
   }
   disarm();
-  sel.clear();keepDraft();renderAll();toast("已清空名單（尚未送出）","ok");
+  sel.clear();keepDraft();renderAll();toast("已清空名單","ok");
 };
-$("save").onclick=save;
 
 // ---------- official list (flag) ----------
 // Club decision pill for the stats-tab ranking rows only (picker tiles intentionally omit it). null without an official list.
@@ -513,8 +406,8 @@ function group(title,items,rate){
   if(!items.length)return el("div",{class:"ag none"},el("b",{text:title}),el("span",{text:"沒有"}));
   return el("div",{class:"ag"},el("b",{text:title+" "+items.length+" 人"}),plist(items,rate));
 }
-// Why there is no hit rate yet: /mine is still loading or failed. (Nothing submitted shows no line at all.)
-function mineHint(){return mineFailed?"讀取失敗，連線恢復後重試。":"讀取你送出的名單中…"}
+// Why there is no hit rate: the draft is empty or over the limit.
+function mineHint(){return sel.size?`名單超過 ${LIMIT} 人，移出 ${sel.size-LIMIT} 人後即可對答案。`:"排好名單後即可對答案。"}
 // D3 section rule: ── title ── with an optional centred sub line.
 function secHead(title,sub){
   return el("div",{class:"ans-h"},el("h2",{text:title}),sub?el("span",{text:sub}):null);
@@ -524,9 +417,15 @@ function answerBlock(a,N){
   const d=offDate(officialList.updated);
   box.append(secHead("對答案",d?`球團名單 ${d} 公布`:"球團名單已公布"));
   const hit=el("div",{class:"hit"});
-  if(a.mine)hit.append(el("div",{class:"big"},"你的名單和球團重疊 ",el("b",{text:a.mine.x}),el("small",{text:" / "+a.mine.denom})," 人"));
-  else if(a.mineState==="unknown")hit.append(el("div",{class:"hint",text:mineHint()})); // nothing submitted: no line
-  if(a.fanAvg!=null)hit.append(el("div",{class:"big"},"球迷平均重疊 ",el("b",{text:a.fanAvg.toFixed(1)})," 人"));
+  const beat=a.mine&&offBeat(stats.hits,a.mine.x);
+  if(a.mine)hit.append(el("div",{class:"big"},"你的名單和球團重疊 ",el("b",{text:a.mine.x}),el("small",{text:" / "+a.mine.denom})," 人",
+    beat?el("small",{class:"beat",text:`贏過 ${Math.round(beat.beat*100)}% 的球迷`}):null));
+  else hit.append(el("div",{class:"hint",text:mineHint()}));
+  if(a.fanAvg!=null){
+    const all=offBeat(stats.hits,0);
+    hit.append(el("div",{class:"big"},"球迷平均重疊 ",el("b",{text:a.fanAvg.toFixed(1)})," 人",
+      all?el("small",{class:"beat",text:`${all.perfect} 份名單完全命中`}):null));
+  }
   if(hit.childNodes.length)box.append(hit);
   if(a.mine){
     const by=ids=>ids.map(id=>({p:BY[id]})).filter(x=>x.p).sort((x,y)=>sortP(x.p,y.p));
@@ -547,7 +446,7 @@ function answerBlock(a,N){
 function mineBlock(m){
   const box=el("section",{class:"ans mvf","aria-label":"你和多數球迷不同的決定"});
   box.append(secHead("你和多數球迷不同","百分比為其他球迷保留率"));
-  if(m.state==="unsent"){box.append(el("p",{class:"hint",text:"送出名單後顯示結果。"}));return box}
+  if(m.state==="unsent"){box.append(el("p",{class:"hint",text:"排好名單後顯示結果。"}));return box}
   if(m.state==="few"){box.append(el("p",{class:"hint",text:"樣本數不足。"}));return box}
   if(!m.keptLow.length&&!m.droppedHigh.length){box.append(el("p",{class:"hint",text:"沒有明顯不同。"}));return box}
   box.append(el("div",{class:"ags"},group("你保留、球迷多半未保留",m.keptLow,true),group("你未保留、球迷多半保留",m.droppedHigh,true)));
@@ -556,35 +455,18 @@ function mineBlock(m){
 }
 
 // ---------- stats ----------
-async function loadStats(fresh){
-  if(!T)return;
-  const code=T.code,seq=++statsSeq;fresh=fresh||Date.now()<freshUntil;
-  const stale=()=>!T||T.code!==code||seq!==statsSeq; // an older request (poll, visibility, tab) answered late
-  // fresh: also skip the browser HTTP cache, or a second fresh read within max-age=60 returns the first response.
-  // Polling usually returns the same totals; skip rebuilding the ranking then (first load, team change and errors still render).
-  let changed=true;
-  try{
-    const j=await api("/stats?team="+code+(fresh?"&fresh=1":""),fresh?{cache:"no-store"}:undefined);
-    if(stale())return;
-    changed=!sameTally(stats,j);
-    stats=j;statsAt=Date.now();
-  }catch(e){if(stale())return;if(!stats)stats={error:true}}
-  if(tab==="stats"&&changed)renderStats();
-  else{const at=$("statsAt");if(at)at.textContent=statsAtText()}
-  subCount();
-}
 function renderStats(){
   const box=$("statsBody"),refocus=document.activeElement?.id==="rankMore";
   if(refocus)document.activeElement.blur(); // see renderGroups: drop focus before removing its subtree
   box.replaceChildren();
   if(!stats){box.append(el("div",{class:"empty"},el("b",{text:"載入中…"})));return}
-  if(stats.error){box.append(el("div",{class:"empty"},el("b",{text:"暫時讀不到統計"}),"結果異常，將自動重試。"));return}
+  if(stats.error){box.append(el("div",{class:"empty"},el("b",{text:"暫時讀不到統計"}),"請重新整理。"));return}
   const N=stats.n||0,cnt=stats.counts||{};
-  // Hit rate from the submitted list only (P1-6); fan average, consensus and upsets from the (frozen once locked) stats.
-  const ans=clubKept?offAnswer({roster:ROSTER,counts:cnt,N,saved,official:[...clubKept],cmp:sortP}):null;
+  // Hit rate from the local draft (P3-4); fan average, consensus and upsets from the final results.
+  const ans=clubKept?offAnswer({roster:ROSTER,counts:cnt,N,saved:myList(),official:[...clubKept],cmp:sortP}):null;
   if(ans)box.append(answerBlock(ans,N));
   if(!N){
-    box.append(el("div",{class:"empty"},el("b",{text:"還沒有人送出"+T.name+"的名單"}),"送出名單後顯示結果。"));
+    box.append(el("div",{class:"empty"},el("b",{text:"沒有球迷送出"+T.name+"的名單"})));
     return;
   }
   let tot=0;for(const v of Object.values(cnt))tot+=v;
@@ -600,8 +482,8 @@ function renderStats(){
   ];
   for(const[v,k]of kpis)kp.append(el("div",{class:"kpi"},el("div",{class:"v",text:v}),el("div",{class:"k",text:k})));
   box.append(kp);
-  const mvf=mineVsFans({roster:ROSTER,counts:cnt,N,saved,cmp:sortP});
-  if(!(ans&&mvf.state==="unsent"))box.append(mineBlock(mvf)); // with the answer block shown, nothing submitted means no mvf box (no "submit first" hint)
+  const mvf=mineVsFans({roster:ROSTER,counts:cnt,N,saved:myList(),cmp:sortP,self:false});
+  if(!(ans&&mvf.state==="unsent"))box.append(mineBlock(mvf)); // with the answer block shown, its hint already says to make a list
   const list=el("div",{class:"rank"+(clubKept?" club":""),style:"--cd:"+String(N).length}); // --cd = digits of N, sizes the count column
   const row=x=>{
     const cls=["rk"];if(sel.has(x.p.id))cls.push("mine");if(N>=3&&x.r>=.35&&x.r<=.65)cls.push("split");
@@ -628,7 +510,7 @@ function renderStats(){
   if(refocus&&part.more)$("rankMore").focus({preventScroll:true});
   box.append(el("p",{class:"note"},
     el("span",{text:`● 為你保留的球員；虛線為 50%；${warnWord(T)}為意見分歧。`+(clubKept?`✗ 未保留 = 共識 ${LIMIT} 人內但球團未保留；✓ 保留 = 共識外但球團保留。`:"")}),
-    el("span",{},"重新送出會覆蓋舊名單。",el("span",{id:"statsAt",text:statsAtText()}))));
+    el("span",{text:`統計為 ${offDate(RESULTS&&RESULTS.closed)||"11/30"} 送出截止時的結果。`})));
 }
 // Only the rows below the toggle change, so it is updated in place (no rebuild, nothing above it moves).
 function toggleRank(){
@@ -636,17 +518,13 @@ function toggleRank(){
   const b=$("rankMore");$("rankMid").hidden=!rankOpen;
   b.setAttribute("aria-expanded",String(rankOpen));b.textContent=rankToggleText(+b.dataset.n,rankOpen,LIMIT,RANK_PREVIEW);
 }
-function statsAtText(){return statsAt?"更新於 "+hhmm(statsAt)+"。":""}
 function subCount(){$("subN").textContent=stats&&stats.n?stats.n:""}
 
-function renderAll(){if(!T)return;renderDock();renderStatus();renderRail();subCount();if(tab==="pick")renderGroups();else renderStats()}
+function renderAll(){if(!T)return;renderDock();renderRail();subCount();if(tab==="pick")renderGroups();else renderStats()}
 function setTab(t){
   tab=t;
   for(const k of["pick","stats"]){const b=$("tab-"+k);b.setAttribute("aria-selected",String(k===t));b.tabIndex=k===t?0:-1;$("view-"+k).hidden=k!==t}
   renderAll();store("rl-tab",t);
-  clearInterval(statsTimer);
-  if(t==="stats"){loadStats();statsTimer=setInterval(()=>{if(!document.hidden)loadStats()},120000)}
-  else if(!stats)loadStats();
 }
 $("tab-pick").onclick=()=>setTab("pick");$("tab-stats").onclick=()=>setTab("stats");
 // WAI-ARIA tabs: Left/Right (and Home/End) move between the two tabs and select them; only the selected one is in the Tab order.
@@ -656,18 +534,13 @@ document.querySelector(".views").addEventListener("keydown",e=>{
   if(j<0)return;
   e.preventDefault();setTab(order[j]);$("tab-"+order[j]).focus();
 });
-document.addEventListener("visibilitychange",()=>{
-  if(document.hidden||!T)return;
-  retryMine();
-  if(statsStale(statsAt,Date.now()))loadStats();
-});
 // Another tab edited this team's draft or switched its list mode: follow it (and drop any pending confirmation here).
 window.addEventListener("storage",e=>{
   if(!T)return;
   if(e.key==="rl-mode-"+T.code){listMode=normListMode(e.newValue);sel=draftOrStart(store("rl-draft-"+T.code))}
   else if(e.key==="rl-draft-"+T.code)sel=draftOrStart(e.newValue);
   else return;
-  disarmSave();disarmListMode();renderAll();
+  disarmListMode();renderAll();
 });
 $("q").oninput=e=>{q=e.target.value;renderRail();renderGroups()};
 
@@ -775,7 +648,7 @@ async function drawCard(){
   const ink=TH["--ink"],muted=TH["--muted"],line=TH["--line"];
   const SANS='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',NUM='"Rajdhani","Arial Narrow",sans-serif';
   const title="我的"+T.name+" 60 人名單預測";
-  const hit=offShareHit(sel,saved,clubKept&&[...clubKept]),hitText=hit?`與球團重疊 ${hit.x} / ${hit.denom}`:"";
+  const hit=offShareHit(sel,myList(),clubKept&&[...clubKept]),hitText=hit?`與球團重疊 ${hit.x} / ${hit.denom}`:"";
   const all=title+hitText+"未保留人0123456789"+GORD.split("").map(g=>GN[g]).join("")+ROSTER.map(p=>p.n).join("");
   try{
     await Promise.all([
@@ -855,13 +728,10 @@ $("mkImg").onclick=async()=>{
 };
 
 function showOfficialCopy(){
-  const h=$("heroOff"),club=!!(officialList&&clubKept);
-  if(!T||(!club&&!locked)){h.hidden=true;return}
-  const d=club?offDate(officialList.updated):"";
-  const what=club?`球團的 ${officialList.season||2027} 年度保留名單${d?"（"+d+"）":""}已公布`:"球團名單已公布";
-  h.textContent=locked
-    ?(club?`${what}，送出已截止。`:LOCKED_WAIT+"。")
-    :`${what}，可到「大家的統計」對答案。`;
+  const h=$("heroOff");
+  if(!T||!clubKept){h.hidden=true;return}
+  const d=offDate(officialList.updated);
+  h.textContent=`球團的 ${officialList.season||2027} 年度保留名單${d?"（"+d+"）":""}已公布，送出已截止，可到「大家的統計」對答案。`;
   h.hidden=false;
 }
 
@@ -879,6 +749,11 @@ initMode();
     }catch(e){}
     if(officialList)$("disclaimer").textContent="球團名單依中職公告；球迷名單僅為模擬。";
   }
+  // final fan results; dev (localhost) reads the sample. Missing: the stats tab says it cannot read them.
+  try{
+    const r=await fetch(IS_LOCAL?"data/results.sample.json":"data/results.json",{cache:"no-cache"});
+    if(r.ok){const j=await r.json();if(j&&j.teams)RESULTS=j}
+  }catch(e){}
   AVAIL=TEAMS.filter(t=>DATA.teams[t.code]);
   buildTeamMenu();
   window.addEventListener("hashchange",()=>{route();window.scrollTo(0,0)});

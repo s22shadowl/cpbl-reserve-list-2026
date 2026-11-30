@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node setup.mjs && playwright test",
+    "test": "playwright test",
     "install-browser": "playwright install chromium"
   },
   "devDependencies": {

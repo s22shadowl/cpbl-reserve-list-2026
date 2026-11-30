@@ -6,7 +6,7 @@
 
 - 前端：GitHub Pages，`main` 分支的 `docs/` → https://s22shadowl.github.io/cpbl-reserve-list-2026/
 - 後端：Cloudflare Worker `cpbl-reserve-2026-api` → https://cpbl-reserve-2026-api.cpbl-status.workers.dev ，D1 `cpbl-reserve-2026`，secret `IP_SALT` 已設定。
-- 前端在 localhost / 127.0.0.1 開啟時自動改連本機 Worker（`http://localhost:8787`）。
+- **2026-11-30 送出截止後轉為純前端（roadmap P3-4）**：前端只讀 `docs/data/results.json`（`node scripts/results.mjs <picks.json>` 從正式 D1 匯出的名單產生，不含 voter／ip_hash），不再呼叫 Worker；本機讀 `results.sample.json`（`node scripts/results.mjs --sample`）。個人對答案用本機草稿（localStorage）比對。Worker 與 D1 等前端上線後停用，D1 完整備份放在 repo 外。
 
 ## 更新球員資料
 
@@ -36,17 +36,16 @@
 
 - 測試：`poetry run pytest`（scraper）、`node --test tests/frontend/*.test.mjs`（前端；Node 24 不接受只給目錄）、`cd worker && npm test`（Worker：vitest + workerd，再以 node --test 跑 `worker/scripts/` 的本機假名單測試）、`cd e2e && npm test`（E2E，Playwright）。
 - 前端覆蓋率：`node --test --experimental-test-coverage tests/frontend/*.test.mjs`（測試以 vm 載入 `docs/*.js` 時 `filename` 要給絕對路徑，覆蓋率才會算到該檔）。
-- **E2E 必跑**（Worker 固定以 `--var LOCKED:false` 啟動，鎖定流程用 `page.route` 模擬）：改動前端流程（`docs/app.js` 的按鈕、分頁、送出、撤回、統計讀取、localStorage）或 Worker 後，以及 P1-3 開啟對答案上線前，一律跑 `cd e2e && npm test` 並全數通過才合併。單元測試只涵蓋純函式，串接層的 bug（撤回、統計快取）只有 E2E 抓得到。執行前先停掉 `npm run dev`（前端固定連 8787）；E2E 用獨立的 `e2e/.state`，不影響 `worker/.wrangler` 的開發資料。
+- **E2E 必跑**：改動前端流程（`docs/app.js` 的按鈕、分頁、統計、對答案、localStorage）後一律跑 `cd e2e && npm test` 並全數通過才合併。單元測試只涵蓋純函式，串接層的 bug 只有 E2E 抓得到。P3-4 後 E2E 只啟動靜態伺服器（8081），讀 `*.sample.json`，不需要 Worker。
 - E2E 預設在刪減模式（整隊全選）下跑；只有挑選模式的行為（60 人上限 toast、名額不足）透過介面切換，用 `e2e/tests/helpers.mjs` 的 `usePickMode`。
 - CSS／版面檢查用兩位富邦球員：帕蘇拉塔基斯利尼安（名字最長）與劉俊豪（標籤只有一列）。
-- 統計讀取的 `fresh=1` 請求要同時加 `cache:"no-store"`：Worker 回應帶 `max-age=60`，否則瀏覽器會在 60 秒內對同一網址回舊結果（E2E 抓到：送出後一分鐘內撤回，份數不更新）。
 
 ## 本機環境
 
 - 這台機器的 rtk hook 會改寫 `npx wrangler ...`（曾被改成 `npm run dev` 而失敗）：一律用 `worker/` 的 npm scripts（`dev`、`db:init`、`db:reset`、`deploy`）或 `./node_modules/.bin/wrangler`。
 - 本機假球迷名單：`cd worker && npm run db:seed`（需先 `db:init`），每隊寫入 50 份刻意偏向的名單到**本機** D1 並清空 tally，用來看對答案、共識與爆冷（P1-3）；可重複執行。
 - 換了 D1 後本機資料庫是空的，`npm run dev` 前先 `npm run db:init`。
-- 本機預覽：`cd worker && npm run dev` 加 `python3 -m http.server -d docs 8080`；http.server 會讓瀏覽器快取舊的 JS／CSS，預覽與 Playwright 檢查前要強制重新整理（Ctrl+Shift+R 或停用快取）。
+- 本機預覽：`python3 -m http.server -d docs 8080`（P3-4 後不需要 Worker）；http.server 會讓瀏覽器快取舊的 JS／CSS，預覽與 Playwright 檢查前要強制重新整理（Ctrl+Shift+R 或停用快取）。
 - 停背景伺服器用 PID，不要用 `pkill -f <pattern>`：pattern 會比對到執行中的 shell 指令本身而把 shell 殺掉。subagent 回報「已停止」後要用 `ps` 確認，曾有 wrangler dev／workerd 殘留。
 - Cloudflare 會對 Python 預設 User-Agent 回 403；用 curl 加瀏覽器 UA 驗證 API。
 - ECC 的 block-no-verify hook 會把同一行指令裡的 `grep -n`、`--no-edit` 或含「略過鉤子」旗標字樣的文字誤判為略過鉤子的提交而擋下：`git commit` 單獨一行執行，含這類字樣的文件改用編輯工具寫入。

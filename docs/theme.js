@@ -47,7 +47,7 @@ function deriveTheme(base){
     "--tab-ink":ensureContrast(band,mixHex(WHITE,band,0.08),AA,BLACK),
     "--acc":acc,"--acc-hover":accHover(acc,on),"--on-acc":on,"--acc-ink":ink,"--acc-ink-l":ink,"--hi":hi,
     "--band":band,"--on-band":WHITE,"--band-muted":ensureContrast(mixHex(WHITE,acc,0.3),band,AA,WHITE),
-    "--tile":mixHex(WHITE,band,0.15),"--soft":mixHex(WHITE,acc,0.1),"--pri-hover":mixHex(WHITE,acc,0.12),
+    "--tile":mixHex(WHITE,band,0.15),"--soft":mixHex(WHITE,acc,0.1),
     "--shade-rgb":rgb(mixHex(band,BLACK,0.3)),"--scrim":`rgba(${rgb(mixHex(band,BLACK,0.4))},.6)`,
   };
   // dark: shades of band/acc toward black, so each team's dark mode keeps its hue
@@ -60,7 +60,7 @@ function deriveTheme(base){
     "--line":mixHex(dPaper,WHITE,0.1),"--tab":dTab,"--tab-ink":ensureContrast(mixHex(WHITE,acc,0.15),dTab,AA,WHITE),
     "--acc":dAcc,"--acc-hover":accHover(dAcc,on),"--on-acc":on,"--acc-ink":hi,"--acc-ink-l":ink,"--hi":hi,
     "--band":dBand,"--on-band":WHITE,"--band-muted":ensureContrast(mixHex(WHITE,acc,0.35),dBand,AA,WHITE),
-    "--tile":mixHex(dPaper,WHITE,0.08),"--soft":mixHex(dPaper,acc,0.15),"--pri-hover":mixHex(WHITE,acc,0.12),
+    "--tile":mixHex(dPaper,WHITE,0.08),"--soft":mixHex(dPaper,acc,0.15),
     "--shade-rgb":"0,0,0","--scrim":"rgba(0,0,0,.7)",
   };
   if(base.warn){light["--warn"]=base.warn[0];dark["--warn"]=base.warn[1]}

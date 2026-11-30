@@ -1,32 +1,25 @@
 // 挑選／刪減 list modes: cut (the default) starts with the whole team kept, pick starts empty. Switching through the
-// count button or the mode hint; an edited list needs a second press within 3 s. Each test = a fresh voter.
+// count button or the mode hint; an edited list needs a second press within 3 s. Each test = a fresh browser context.
 import { test, expect } from "@playwright/test";
-import { data, open, cutTo60, usePickMode, submit } from "./helpers.mjs";
+import { data, open, cutTo60, usePickMode } from "./helpers.mjs";
 
 const TEAMS_JSON = data("teams.json").teams;
 const N = TEAMS_JSON.AEO.players.length;
 const LIMIT = 60;
 
-test("default is 刪減: whole team kept, over 60 blocks submit/copy/image", async ({ page }) => {
+test("default is 刪減: whole team kept, over 60 blocks copy/image", async ({ page }) => {
   test.skip(N <= LIMIT, "roster not over the limit");
   await open(page);
   await expect(page.locator("#selN")).toHaveText(String(N));
   await expect(page.locator("#modeName")).toContainText("刪減");
   await expect(page.locator("#moveN")).toHaveText(`移出 ${N - LIMIT} 人`);
   await expect(page.locator("#moveN")).toBeVisible();
-  let posted = 0;
-  page.on("request", r => { if (r.method() === "POST" && r.url().includes("/picks")) posted++; });
-  for (const id of ["#save", "#copyTxt", "#mkImg"]) {
+  for (const id of ["#copyTxt", "#mkImg"]) {
     await expect(page.locator(id)).toHaveAttribute("aria-disabled", "true");
     await expect(page.locator(id)).toHaveJSProperty("disabled", false); // toBeEnabled() counts aria-disabled as disabled
   }
-  await page.locator("#save").click({ force: true }); // Playwright waits out aria-disabled otherwise
-  await expect(page.locator("#toast")).toHaveText(`移出 ${N - LIMIT} 人後才能送出`);
-  await page.locator("#copyTxt").click({ force: true });
+  await page.locator("#copyTxt").click({ force: true }); // Playwright waits out aria-disabled otherwise
   await expect(page.locator("#toast")).toHaveText(`移出 ${N - LIMIT} 人後才能分享`);
-  expect(posted).toBe(0);
-  await expect(page.locator("#save")).toHaveAttribute("title", `移出 ${N - LIMIT} 人後才能送出`);
-  await expect(page.locator("#save")).not.toHaveClass(/\bdirty\b/); // no reminder dot on a button that cannot be pressed
   await expect(page.locator("#modeHint")).toContainText("刪減模式");
   await expect(page.locator("#modeBtn")).toHaveAttribute("aria-label", new RegExp(`^刪減模式.*${N} / 60.*${N - LIMIT} 人`));
 });
@@ -35,15 +28,13 @@ test("cut mode is not capped: tiles and 全選 go past 60", async ({ page }) => 
   await open(page);
   await cutTo60(page);
   await expect(page.locator("#moveN")).toBeHidden();
-  await expect(page.locator("#save")).toHaveClass(/\bdirty\b/);
-  await expect(page.locator("#save")).toBeEnabled();
-  await expect(page.locator("#save")).not.toHaveAttribute("title", /移出/);
+  await expect(page.locator("#copyTxt")).not.toHaveAttribute("aria-disabled", "true");
 
   await page.locator('.tile[aria-pressed="false"]').first().click();
   await expect(page.locator("#selN")).toHaveText("61");
   await expect(page.locator('.tile[aria-disabled="true"]')).toHaveCount(0);
   await expect(page.locator("#moveN")).toHaveText("移出 1 人");
-  await expect(page.locator("#save")).toBeDisabled();
+  await expect(page.locator("#copyTxt")).toHaveAttribute("aria-disabled", "true");
 
   // The group 全選 is never aria-disabled in cut mode, even past 60, and adds every shown-but-unselected player.
   const bulk = page.locator("#g-P .bulk");
@@ -118,18 +109,6 @@ test("mode is remembered per team", async ({ page }) => {
   await open(page, "/#brothers");
   await expect(page.locator("#modeName")).toContainText("刪減");
   await expect(page.locator("#selN")).toHaveText(String(TEAMS_JSON.ACN.players.length));
-});
-
-test("a submitted list is loaded instead of the whole team", async ({ page }) => {
-  await open(page);
-  await cutTo60(page);
-  await submit(page);
-  await page.evaluate(() => localStorage.removeItem("rl-draft-AEO"));
-  await page.reload();
-  await expect(page.locator(".tile").first()).toBeVisible();
-  await expect(page.locator("#status")).toHaveText(/已送出/);
-  await expect(page.locator("#selN")).toHaveText("60");
-  await expect(page.locator("#modeName")).toContainText("刪減");
 });
 
 test("stats tab hides the mode hint, keeps the status", async ({ page }) => {

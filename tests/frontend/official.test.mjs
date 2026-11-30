@@ -8,8 +8,8 @@ const root = new URL("../../docs/", import.meta.url);
 
 const ctx = vm.createContext({});
 for (const f of ["limit.js", "official.js"]) vm.runInContext(readFileSync(new URL(f, root), "utf8"), ctx, { filename: fileURLToPath(new URL(f, root)) });
-const { offOverlap, offFanAverage, offConsensus, offUpsets, offAnswer, offDate, offShareHit, OFF_MIN_N, LIMIT } =
-  vm.runInContext("({offOverlap,offFanAverage,offConsensus,offUpsets,offAnswer,offDate,offShareHit,OFF_MIN_N,LIMIT})", ctx);
+const { offOverlap, offFanAverage, offConsensus, offUpsets, offAnswer, offDate, offShareHit, offBeat, OFF_MIN_N, LIMIT } =
+  vm.runInContext("({offOverlap,offFanAverage,offConsensus,offUpsets,offAnswer,offDate,offShareHit,offBeat,OFF_MIN_N,LIMIT})", ctx);
 const plain = o => JSON.parse(JSON.stringify(o));
 
 // roster p1..p6, position order = id order
@@ -113,4 +113,14 @@ test("offShareHit: only when the draft equals the submitted list", () => {
   assert.equal(offShareHit(new Set(), new Set(), off), null); // nothing submitted
   assert.equal(offShareHit(new Set(["a"]), null, off), null); // submitted list unknown
   assert.equal(offShareHit(new Set(["a"]), new Set(["a"]), null), null); // no official list for this team
+});
+
+test("offBeat: share of lists with fewer shared players, and full matches", () => {
+  const hits = Array(LIMIT + 1).fill(0);
+  hits[50] = 2; hits[55] = 5; hits[58] = 2; hits[LIMIT] = 1;
+  assert.deepEqual({ ...offBeat(hits, 55) }, { n: 10, beat: .2, perfect: 1 });
+  assert.equal(offBeat(hits, 0).beat, 0);
+  assert.equal(offBeat(hits, LIMIT).beat, .9); // ties are not beaten
+  assert.equal(offBeat(Array(LIMIT + 1).fill(0), 30), null); // no lists
+  assert.equal(offBeat(undefined, 30), null);
 });

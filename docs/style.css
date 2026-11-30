@@ -8,7 +8,7 @@ img{max-width:100%}
   --page:#DCDDE0; --paper:#FFFFFF; --ink:#111214; --text:#1D1E21; --muted:#57595F; --line:#C8C9CC;
   --tab:#ECECEC; --tab-ink:#111214; --acc:#4A4D52; --acc-hover:#3D3F43; --on-acc:#FFFFFF; --acc-ink:#4A4D52; --acc-ink-l:#4A4D52;
   --hi:#C4C7CC; --band:#111214; --on-band:#FFFFFF; --band-muted:#C9CACB; --tile:#DBDBDC; --soft:#EDEDEE;
-  --pri-hover:#E9EAEA; --shade-rgb:12,13,14; --scrim:rgba(10,11,12,.6);
+  --shade-rgb:12,13,14; --scrim:rgba(10,11,12,.6);
   --warn:#C2611B;
   /* on the team-colour band, which stays dark in both modes, so these are not redefined for dark mode */
   --band-over:#FF8A84; --band-warn:#FFB37A;
@@ -19,13 +19,13 @@ img{max-width:100%}
   --page:#1E1F23; --paper:#191A1C; --ink:#F4F4F5; --text:#CDCDD1; --muted:#909398; --line:#303133;
   --tab:#27282A; --tab-ink:#E4E4E5; --acc:#65686C; --acc-hover:#535559; --on-acc:#FFFFFF; --acc-ink:#C4C7CC; --acc-ink-l:#4A4D52;
   --hi:#C4C7CC; --band:#0D0E0F; --on-band:#FFFFFF; --band-muted:#C0C1C2; --tile:#2B2C2E; --soft:#202224;
-  --pri-hover:#E9EAEA; --shade-rgb:0,0,0; --scrim:rgba(0,0,0,.7);
+  --shade-rgb:0,0,0; --scrim:rgba(0,0,0,.7);
   --warn:#F09A5C; color-scheme:dark}}
 :root[data-theme="dark"]{
   --page:#1E1F23; --paper:#191A1C; --ink:#F4F4F5; --text:#CDCDD1; --muted:#909398; --line:#303133;
   --tab:#27282A; --tab-ink:#E4E4E5; --acc:#65686C; --acc-hover:#535559; --on-acc:#FFFFFF; --acc-ink:#C4C7CC; --acc-ink-l:#4A4D52;
   --hi:#C4C7CC; --band:#0D0E0F; --on-band:#FFFFFF; --band-muted:#C0C1C2; --tile:#2B2C2E; --soft:#202224;
-  --pri-hover:#E9EAEA; --shade-rgb:0,0,0; --scrim:rgba(0,0,0,.7);
+  --shade-rgb:0,0,0; --scrim:rgba(0,0,0,.7);
   --warn:#F09A5C; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -92,11 +92,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.38);background:transparent;color:#fff;border-radius:6px;padding:7px 12px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;position:relative}
 .btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .btn:hover:not(:disabled):not([aria-disabled="true"]){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.6)}
-.btn.pri{background:#fff;color:var(--band);border-color:#fff;font-weight:700;padding-inline:16px}
-.btn.pri:hover:not(:disabled):not([aria-disabled="true"]){background:var(--pri-hover)}
-.btn.pri.dirty::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--hi);box-shadow:0 0 0 2px var(--band)}
 .btn.arm{border-color:var(--band-over);color:var(--band-over)}
-.btn.pri.arm,.btn.pri.arm:hover{background:transparent}
 .btn:disabled,.btn[aria-disabled="true"]{opacity:.35;cursor:not-allowed}
 .views{display:flex;flex:none}
 .views button{background:none;border:0;padding:4px 12px 6px 0;margin-right:12px;font-weight:700;font-size:15px;color:var(--band-muted);cursor:pointer;position:relative}
@@ -136,9 +132,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   .acts{gap:4px}
   .acts .btn .lb{display:none}
   .acts .btn{padding:7px 8px}
-  .acts .btn.pri .lb{display:inline}
-  .acts .btn.pri svg{display:none}
-  .acts .btn.pri{padding-inline:10px}
   .search{flex:1 1 auto}
   .views button{font-size:14px;margin-right:6px;padding-right:6px}
   .views button[aria-selected="true"]::after{right:6px}
@@ -398,9 +391,10 @@ a.btn{text-decoration:none}
 .ans h2::before,.ans h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .ans-h span,.ans .hint{font-size:12.5px;color:var(--muted)}
 .hit{display:flex;justify-content:center;gap:6px 28px;flex-wrap:wrap;margin:10px 0 4px}
-.hit .big{font-size:15px;color:var(--text)}
+.hit .big{font-size:15px;color:var(--text);text-align:center}
 .hit .big b{font-family:var(--f-num);font-weight:700;font-size:40px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;vertical-align:-3px}
 .hit .big small{font-family:var(--f-num);font-weight:600;font-size:20px;color:var(--muted)}
+.hit .big small.beat{display:block;margin-top:2px;font-family:inherit;font-weight:400;font-size:13px}
 .ags,.dcs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
 .ag b,.dc h3{display:block;font-size:13px;font-weight:700;color:var(--ink);margin:0 0 4px}
 .ag.none span{font-size:12.5px;color:var(--muted)}

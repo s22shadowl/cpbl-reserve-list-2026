@@ -1,48 +1,68 @@
-// Smoke tests for the glue in docs/app.js (buttons, tabs, localStorage, API calls). Default 刪減 mode (whole team kept).
-// Each test gets a fresh browser context = a new voter. setup.mjs seeds 50 fake lists per team; earlier tests
-// may leave lists behind, so counts are compared with a baseline read at the start of each test.
+// Smoke tests for the glue in docs/app.js (buttons, tabs, localStorage, the static results). Default 刪減 mode (whole team kept).
+// Submitting closed on 2026-11-30 (roadmap P3-4): localhost reads data/results.sample.json (`node scripts/results.mjs --sample`)
+// and official.sample.json; no Worker is involved.
 import { test, expect } from "@playwright/test";
-import { TEAM, TEAMS, API, CORS, data, open, pick60, cutTo60, usePickMode, listsSubmitted, submit } from "./helpers.mjs";
+import { TEAM, TEAMS, data, open, pick60, cutTo60, usePickMode, listsSubmitted } from "./helpers.mjs";
 
-test("cut to 60, submit, stats count +1 and 'you vs most fans' shows", async ({ page }) => {
+const AEO = { official: data("official.sample.json").teams.AEO, results: data("results.sample.json").teams.AEO };
+
+test("closed: no submit button, fixed status, hero says the club list is out; nothing calls the Worker", async ({ page }) => {
+  const worker = [];
+  page.on("request", r => { if (r.url().includes(":8787") || r.url().includes("workers.dev")) worker.push(r.url()); });
   await open(page);
-  const base = await listsSubmitted(page);
+  await expect(page.locator("#save")).toHaveCount(0);
+  await expect(page.locator("#status")).toHaveText("球團名單已公布，送出已截止");
+  await expect(page.locator("#heroOff")).toContainText("已公布，送出已截止，可到「大家的統計」對答案");
+  await page.locator("#tab-stats").click();
+  expect(await listsSubmitted(page)).toBe(AEO.results.n);
   await page.locator("#tab-pick").click();
   await cutTo60(page);
-  await expect(page.locator("#status")).toHaveText("尚未送出");
-  await submit(page);
-  await expect(page.locator("#save")).toBeDisabled();
-
-  await expect.poll(() => listsSubmitted(page)).toBe(base + 1);
-  const mine = page.locator("section.mvf");
-  await expect(mine).toBeVisible();
-  await expect(mine).not.toContainText("送出名單後");
-  await expect(mine).not.toContainText("樣本數不足");
+  await page.locator("#tab-stats").click();
+  await expect(page.locator("section.ans .hit .big").first()).toBeVisible();
+  expect(worker).toEqual([]);
 });
 
-test("withdraw: clear + submit empty resets status and stats", async ({ page }) => {
+test("hit rate follows the local draft: over 60 and empty explain, 60 shows the overlap and where it sits among the fans", async ({ page }) => {
   await open(page);
-  const base = await listsSubmitted(page);
+  await page.locator("#tab-stats").click();
+  const ans = page.locator("section.ans:not(.mvf)"), hint = ans.locator(".hit .hint");
+  const n = Number(await page.locator("#selN").textContent());
+  await expect(hint).toHaveText(`名單超過 60 人，移出 ${n - 60} 人後即可對答案。`); // untouched 刪減 start = the whole team
+  await expect(page.locator("section.mvf")).toHaveCount(0);
+
   await page.locator("#tab-pick").click();
   await cutTo60(page);
-  await submit(page);
-  await expect.poll(() => listsSubmitted(page)).toBe(base + 1);
+  const kept = await page.locator('.tile[aria-pressed="true"]').evaluateAll(ts => ts.map(t => t.dataset.id));
+  const x = kept.filter(id => AEO.official.includes(id)).length;
+  const hits = AEO.results.hits, total = hits.reduce((a, b) => a + b, 0), below = hits.slice(0, x).reduce((a, b) => a + b, 0);
+  await page.locator("#tab-stats").click();
+  const big = ans.locator(".hit .big");
+  await expect(big).toHaveCount(2);
+  await expect(big.first()).toHaveText(`你的名單和球團重疊 ${x} / 60 人贏過 ${Math.round(below / total * 100)}% 的球迷`);
+  await expect(big.nth(1)).toHaveText(new RegExp(String.raw`^球迷平均重疊 \d+\.\d 人${hits[60]} 份名單完全命中$`));
+  await expect(ans.locator(".dc")).toHaveCount(2);
+  const mine = page.locator("section.mvf");
+  await expect(mine).toBeVisible();
+  await expect(mine).not.toContainText("排好名單後");
 
   await page.locator("#tab-pick").click();
   await page.locator("#clear").click();
   await page.locator("#clear").click(); // second press confirms
-  await expect(page.locator("#selN")).toHaveText("0");
-  await expect(page.locator("#status")).toHaveText("有未送出的變更");
-  await expect(page.locator("#save")).toHaveText("撤回名單");
-  await page.locator("#save").click(); // withdrawing needs no confirmation
-  await expect(page.locator("#toast")).toHaveText("已撤回你的名單");
+  await expect(page.locator("#toast")).toHaveText("已清空名單");
+  await page.locator("#tab-stats").click();
+  await expect(hint).toHaveText("排好名單後即可對答案。");
+  await expect(big).toHaveCount(1); // only the fan average
+});
 
-  await expect(page.locator("#status")).toHaveText("點選球員加入名單");
-  await expect(page.locator("#save")).toBeDisabled();
-  await expect.poll(() => listsSubmitted(page)).toBe(base);
-  // Nothing submitted and the answer block is on (localhost): no "you vs most fans" box, no hit-rate line.
-  await expect(page.locator("section.mvf")).toHaveCount(0);
-  await expect(page.locator("section.ans .hit .hint")).toHaveCount(0);
+test("results file missing: the stats tab says it cannot read them, picking still works", async ({ page }) => {
+  await page.route("**/data/results.sample.json", r => r.fulfill({ status: 404, body: "" }));
+  await open(page);
+  await page.locator("#tab-stats").click();
+  await expect(page.locator("#statsBody .empty")).toContainText("暫時讀不到統計");
+  await page.locator("#tab-pick").click();
+  const n = Number(await page.locator("#selN").textContent());
+  await page.locator('.tile[aria-pressed="true"]').first().click();
+  await expect(page.locator("#selN")).toHaveText(String(n - 1));
 });
 
 test("pick mode: at 60 the unselected tiles explain the limit", async ({ page }) => {
@@ -69,7 +89,6 @@ test("draft survives a reload", async ({ page }) => {
   await page.reload();
   await expect(page.locator(".tile").first()).toBeVisible();
   await expect(page.locator("#selN")).toHaveText(String(n - 3));
-  await expect(page.locator("#status")).toHaveText("尚未送出");
 });
 
 test("official answers (on for localhost): stats tab only, never on picker cards", async ({ page }) => {
@@ -91,119 +110,6 @@ test("official answers (on for localhost): stats tab only, never on picker cards
   await page.locator("#tab-pick").click();
   await expect(page.locator(".tile").first()).toBeVisible();
   await expect(page.locator(".tile .cd")).toHaveCount(0);
-});
-
-test("fewer than 60: the first press arms 送出, the second submits; it disarms after 3 s", async ({ page }) => {
-  await open(page);
-  await page.locator("#clear").click();
-  await page.locator("#clear").click(); // second press confirms
-  await expect(page.locator("#selN")).toHaveText("0");
-  const next = page.locator('.tile[aria-pressed="false"]').first();
-  for (let i = 0; i < 3; i++) await next.click();
-  const save = page.locator("#save");
-  await save.click();
-  await expect(page.locator("#toast")).toContainText("60");
-  await expect(save).toHaveText("確定送出？");
-  await expect(page.locator("#status")).toHaveText("尚未送出");
-  await page.waitForTimeout(3300);
-  await expect(save).toHaveText("送出名單");
-
-  await save.click();
-  await expect(save).toHaveText("確定送出？");
-  await save.click();
-  await expect(page.locator("#status")).toHaveText(/已送出/);
-  await expect(page.locator("#toast")).toHaveText("已送出 3 人名單");
-});
-
-// Official lists out: the Worker (LOCKED=true) is mocked with page.route, so the shared E2E Worker stays unlocked.
-const AEO = { roster: data("teams.json").teams.AEO.players.map(p => p.id), official: data("official.sample.json").teams.AEO };
-function mockLocked(page, ids) {
-  return Promise.all([
-    page.route(`${API}/mine?**`, r => r.fulfill({ json: { ids, at: ids ? "2026-11-20T04:00:00.000Z" : undefined, locked: true }, headers: CORS })),
-    page.route(`${API}/picks`, r => r.fulfill({ status: 403, json: { error: "locked" }, headers: CORS })),
-  ]);
-}
-
-test("locked: submit off, picking and sharing still work, hit rate from the submitted list only", async ({ page }) => {
-  const kept = AEO.official.slice(0, 30), extra = AEO.roster.filter(id => !AEO.official.includes(id)).slice(0, 10);
-  await mockLocked(page, [...kept, ...extra]);
-  await open(page);
-  await expect(page.locator("#status")).toHaveText("球團名單已公布，送出已截止");
-  await expect(page.locator("#save")).toBeDisabled();
-  await expect(page.locator("#save")).toHaveText("已截止");
-  await expect(page.locator("#heroOff")).toContainText("送出已截止");
-
-  // No local draft: the submitted 40 become the draft; picking more still works and is kept locally.
-  await expect(page.locator("#selN")).toHaveText("40");
-  await page.locator('.tile[aria-pressed="false"]').first().click();
-  await expect(page.locator("#selN")).toHaveText("41");
-  await expect(page.locator("#save")).toBeDisabled();
-  await expect(page.locator("#copyTxt")).toBeEnabled();
-  await expect(page.locator("#mkImg")).toBeEnabled();
-  await page.reload(); // the 41-player draft is kept across a reload, still locked
-  await expect(page.locator(".tile").first()).toBeVisible();
-  await expect(page.locator("#selN")).toHaveText("41");
-  await expect(page.locator("#save")).toBeDisabled();
-
-  // Hit rate compares the submitted 40, not the 41-player draft.
-  await page.locator("#tab-stats").click();
-  const ans = page.locator("section.ans:not(.mvf)");
-  // Two lines: your overlap (30 of the submitted 40), then the fan average; then the two fans-vs-club columns.
-  const big = ans.locator(".hit .big");
-  await expect(big).toHaveCount(2);
-  await expect(big.first()).toHaveText(/\b30 \/ 40\b/);
-  await expect(big.nth(1)).toHaveText(/\d+\.\d/);
-  await expect(ans.locator(".dc")).toHaveCount(2);
-});
-
-test("locked before this club announced: no 已公布 wording, no answer key", async ({ page }) => {
-  const sample = data("official.sample.json"), { AEO: _, ...others } = sample.teams;
-  await page.route("**/data/official.sample.json", r => r.fulfill({ json: { ...sample, teams: others } }));
-  await mockLocked(page, null);
-  await open(page);
-  await expect(page.locator("#status")).toHaveText("送出已截止");
-  await expect(page.locator("#status")).toHaveAttribute("title", "送出已截止，球團名單公布後即可對答案");
-  await expect(page.locator("#save")).toBeDisabled();
-  await expect(page.locator("#heroOff")).toHaveText("送出已截止，球團名單公布後即可對答案。");
-  await page.locator("#tab-stats").click();
-  await expect(page.locator("section.ans:not(.mvf)")).toHaveCount(0);
-});
-
-test("locked without a submitted list: no hit rate and no hint, only the fan average", async ({ page }) => {
-  await mockLocked(page, null);
-  await open(page);
-  await page.locator('.tile[aria-pressed="true"]').first().click();
-  await page.locator("#tab-stats").click();
-  const hit = page.locator("section.ans:not(.mvf) .hit");
-  await expect(hit.locator(".big")).toHaveCount(1);
-  await expect(hit.locator(".big")).toHaveText(/\d+\.\d/); // the fan average
-  await expect(hit.locator(".hint")).toHaveCount(0);
-  await expect(page.locator("section.mvf")).toHaveCount(0);
-});
-
-test("submit refused as locked: toast and the button switches to 已截止", async ({ page }) => {
-  let lockedNow = false;
-  await page.route(`${API}/mine?**`, r => r.fulfill({ json: { ids: null, locked: lockedNow }, headers: CORS }));
-  await page.route(`${API}/picks`, r => { lockedNow = true; return r.fulfill({ status: 403, json: { error: "locked" }, headers: CORS }); });
-  await open(page);
-  await cutTo60(page);
-  await page.locator("#save").click();
-  await expect(page.locator("#toast")).toHaveText("送出已截止");
-  await expect(page.locator("#status")).toHaveText("球團名單已公布，送出已截止");
-  await expect(page.locator("#save")).toBeDisabled();
-});
-
-test("/mine unreachable: 無法確認送出狀態, submitting still allowed, retried when back online", async ({ page, context }) => {
-  let fail = true;
-  await page.route(`${API}/mine?**`, r => fail ? r.abort() : r.fallback());
-  await page.goto(TEAM);
-  await expect(page.locator("#status")).toHaveText("無法確認送出狀態");
-  await cutTo60(page);
-  await expect(page.locator("#save")).toBeEnabled();
-  fail = false;
-  await context.setOffline(true);
-  await context.setOffline(false);
-  await expect(page.locator("#status")).toHaveText("尚未送出");
 });
 
 test("keyboard: tabs move with arrow keys; the image sheet traps Tab and returns focus on close", async ({ page }) => {
@@ -282,22 +188,6 @@ test("two tabs: a draft change in one shows up in the other", async ({ context }
   await expect(b.locator('.tile[aria-pressed="true"]')).toHaveCount(n - 2);
 });
 
-test("slow /mine answering after a submit does not undo it (still 已送出)", async ({ page }) => {
-  let release;
-  const held = new Promise(r => { release = r; });
-  // First /mine is held until after the submit, then answers "nothing submitted" (its stale view).
-  await page.route(`${API}/mine?**`, async r => { await held; await r.fulfill({ json: { ids: null, locked: false }, headers: CORS }); });
-  await page.goto(TEAM);
-  await expect(page.locator(".tile").first()).toBeVisible();
-  await cutTo60(page);
-  await page.locator("#save").click();
-  await expect(page.locator("#status")).toHaveText(/已送出/);
-  release();
-  await page.waitForTimeout(500);
-  await expect(page.locator("#status")).toHaveText(/已送出/);
-  await expect(page.locator("#save")).toBeDisabled();
-});
-
 test("copy text: team heading, kept players by position, the not-kept players, all matching the picker", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const players = data("teams.json").teams.AEO.players, entry = p => p.n;
@@ -334,8 +224,7 @@ test("copy text: team heading, kept players by position, the not-kept players, a
   expect(lines.at(-1)).toBe(u.origin + u.pathname + "#guardians"); // the bare team URL: the tracking query is dropped
 });
 
-// Official list file: localhost reads official.sample.json. (The production path, official.json, is only reached once
-// FLAGS.official is switched on for the site host, roadmap P1-3; a non-local host has the flag off, so it is untested here.)
+// Official list file: localhost reads official.sample.json (production reads official.json, untested here).
 for (const [why, reply] of [["missing (404)", { status: 404, body: "" }], ["malformed", { status: 200, contentType: "application/json", body: "{not json" }]]) {
   test(`official list file ${why}: no answer block, picking and stats still work`, async ({ page }) => {
     let asked = 0;
@@ -353,20 +242,13 @@ for (const [why, reply] of [["missing (404)", { status: 404, body: "" }], ["malf
   });
 }
 
-test("an old draft with a player no longer on the roster loads without him and submits without him", async ({ page }) => {
+test("an old draft with a player no longer on the roster loads without him", async ({ page }) => {
   const real = data("teams.json").teams.AEO.players[0].id, gone = "0000000000";
   await open(page);
   await page.evaluate(ids => localStorage.setItem("rl-draft-AEO", JSON.stringify(ids)), [real, gone]); // a draft saved before the roster changed
   await page.reload();
   await expect(page.locator(".tile").first()).toBeVisible();
-  await expect(page.locator("#status")).not.toHaveText(/連線中/);
   await expect(page.locator("#selN")).toHaveText("1");
   await expect(page.locator('.tile[aria-pressed="true"]')).toHaveCount(1);
   await expect(page.locator(`.tile[data-id="${real}"]`)).toHaveAttribute("aria-pressed", "true");
-
-  const posted = page.waitForRequest(r => r.method() === "POST" && r.url().includes("/picks"));
-  await page.locator("#save").click();
-  await page.locator("#save").click(); // under 60: the second press submits
-  expect((await posted).postDataJSON().ids).toEqual([real]);
-  await expect(page.locator("#status")).toHaveText(/已送出/);
 });

@@ -70,3 +70,13 @@ test("saved ids outside the roster are ignored", () => {
   const r = mineVsFans({ roster, counts: { gone: 5 }, N: 11, saved: new Set(["gone", "p1"]), cmp });
   assert.deepEqual(ids(r.keptLow), ["p1"]);
 });
+
+test("self=false (static results, local draft): counts used as is, all N lists are others", () => {
+  const counts = { p1: 3, p2: 8 };
+  const r = mineVsFans({ roster, counts, N: 10, saved: new Set(["p1"]), cmp, self: false });
+  assert.equal(r.others, 10);
+  assert.deepEqual(ids(r.keptLow), ["p1"]);
+  assert.equal(r.keptLow[0].r, 0.3);
+  assert.equal(r.droppedHigh[0].r, 0.8);
+  assert.equal(mineVsFans({ roster, counts, N: 9, saved: new Set(["p1"]), cmp, self: false }).state, "few");
+});

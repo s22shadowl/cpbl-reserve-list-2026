@@ -8,12 +8,12 @@
 
 ## 功能
 
-- **排名單**：保留 60 人後送出、修改或撤回，可用「刪減」（預設，整隊保留後移出不要的球員）或「挑選」（從空名單點選）兩種模式；可篩選、搜尋姓名或背號，各守位可一鍵全選。
+- **排名單**：排出 60 人（2026/11/30 送出已截止，名單存在本機），可用「刪減」（預設，整隊保留後移出不要的球員）或「挑選」（從空名單點選）兩種模式；可篩選、搜尋姓名或背號，各守位可一鍵全選。
 - **球員卡**：照片、背號、年齡、新人／旅外 FA／選秀年份標記，以及一項本季主要成績；點右上角 ⓘ（手機可長按卡片）看詳細資料與中職官網連結。
 - **大家的統計**：保留率排行、共識 60 人保留線，以及「你和多數球迷不同」的決定。
 - **分享**：複製文字、存成圖片。
 - **外觀**：各隊官方主色，淺色／深色／跟隨系統。
-- **對答案**（球團名單公布後開放）：你的名單和球團的重疊人數、球迷平均、共識差異與爆冷。公布後停止送出。
+- **對答案**：你的名單和球團的重疊人數、贏過多少球迷、球迷平均與完全命中份數、共識差異與爆冷。統計為 11/30 送出截止時的結果。
 
 ## 規則重點
 
@@ -26,7 +26,7 @@
 
 ## 架構
 
-`docs/` 是純靜態前端（無建置步驟），由 GitHub Pages 發布；Cloudflare Worker ＋ D1 收名單、回傳統計；Python 爬蟲從中職官網產生球員資料，手動執行後 commit。全部使用免費方案。正式站載入 Cloudflare Web Analytics；GitHub Actions 監控 Worker 每日請求數（免費方案每天 10 萬次），接近上限時開 issue 通知。
+`docs/` 是純靜態前端（無建置步驟），由 GitHub Pages 發布；送出期間由 Cloudflare Worker ＋ D1 收名單、回傳統計，11/30 截止後最終結果匯出為 `docs/data/results.json`，前端只讀靜態檔（roadmap P3-4）；Python 爬蟲從中職官網產生球員資料，手動執行後 commit。全部使用免費方案。正式站載入 Cloudflare Web Analytics；GitHub Actions 監控 Worker 每日請求數（免費方案每天 10 萬次），接近上限時開 issue 通知。
 
 ```
 docs/                 前端
@@ -55,7 +55,7 @@ e2e/                  Playwright E2E 測試
 
 ## 本機開發
 
-需要 Node.js 與 Python 3.12（Poetry）。前端在 localhost 開啟時會改連本機 Worker（`localhost:8787`），並開啟對答案（讀 `official.sample.json`）。
+需要 Node.js 與 Python 3.12（Poetry）。前端在 localhost 開啟時讀 `official.sample.json` 與 `results.sample.json`（`node scripts/results.mjs --sample` 產生）。以下 Worker 指令只在送出期間（P3-4 之前）需要。
 
 ```bash
 cd worker
@@ -82,7 +82,7 @@ python3 -m http.server -d docs 8080 --bind 127.0.0.1    # 前端：http://localh
 | Worker | `cd worker && npm test` |
 | E2E | `cd e2e && npm test` |
 
-E2E 涵蓋單元測試測不到的 `app.js` 串接層；改動前端流程或 Worker 後都要跑。第一次先在 `e2e/` 執行 `npm install` 與 `npm run install-browser`。E2E 會自行啟動 Worker（8787）與前端（8081），執行前要停掉 `npm run dev`。
+E2E 涵蓋單元測試測不到的 `app.js` 串接層；改動前端流程後都要跑。第一次先在 `e2e/` 執行 `npm install` 與 `npm run install-browser`。E2E 會自行啟動靜態伺服器（8081）。
 
 ## 更新球員資料
 
@@ -98,7 +98,7 @@ poetry run python -m scraper.check     # 失敗時不要 commit
 - 引退、國內 FA、旅外 FA 標籤、自培轉正新人等，在 `scraper/overrides.json` 手動維護並註明來源。
 - `roster.json` 有變動時要重新部署 Worker。可選球員減少時，先推前端、等 Pages 更新後再部署 Worker。
 
-## API
+## API（送出期間，P3-4 後停用）
 
 | 方法 | 路徑 | 說明 |
 |---|---|---|

@@ -46,6 +46,13 @@ function offShareHit(draft,saved,official){
   if(!s.size||d.size!==s.size||[...d].some(id=>!s.has(id)))return null;
   const o=offOverlap([...s],official);return{x:o.x,denom:o.denom};
 }
+// Where an overlap of x sits among the fans (roadmap P3-4): hits[k] = lists sharing k players with the club.
+// beat = share of lists with fewer than x (0..1); perfect = lists matching all LIMIT. null without data.
+function offBeat(hits,x,limit=LIMIT){
+  if(!Array.isArray(hits))return null;
+  let n=0,below=0;hits.forEach((c,k)=>{n+=c;if(k<x)below+=c});
+  return n?{n,beat:below/n,perfect:hits[limit]||0}:null;
+}
 // "2026-11-30" -> "11/30"; "" when missing or malformed.
 function offDate(ymd){
   const m=/^\d{4}-(\d{1,2})-(\d{1,2})$/.exec(String(ymd||""));

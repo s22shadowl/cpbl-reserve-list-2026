@@ -101,7 +101,7 @@ test("toast: team-coloured bar shows the message, the next one replaces it, then
   await expect(toast).toHaveCSS("background-color", rgb(band));
 
   await page.locator("#clear").click();
-  await expect(toast).toHaveText("已清空名單（尚未送出）");
+  await expect(toast).toHaveText("已清空名單");
   await expect(page.locator("#selN")).toHaveText("0");
   await expect(toast).toBeHidden({ timeout: 6000 }); // stays up max(2.4 s, 90 ms per character)
 });
@@ -319,7 +319,7 @@ test("team page: the hero drops the exempt-kinds sentence (the 不需列入 list
 });
 
 // ---------- top bar colours and photo reuse ----------
-test("over the limit (default 刪減 mode): 移出 N 人 and the bar use --hi, the count and unsent status stay --on-band", async ({ page }) => {
+test("over the limit (default 刪減 mode): 移出 N 人 and the bar use --hi, the count stays --on-band, the closed status --band-muted", async ({ page }) => {
   await open(page);
   expect(Number(await page.locator("#selN").textContent())).toBeGreaterThan(LIMIT);
   const v = name => page.evaluate(n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
@@ -328,9 +328,7 @@ test("over the limit (default 刪減 mode): 移出 N 人 and the bar use --hi, t
   await expect(page.locator("#moveN")).toHaveCSS("color", hi);
   await expect(page.locator("#selN")).toHaveCSS("color", onBand);
   await expect(page.locator(".top .bar i")).toHaveCSS("background-color", hi);
-  const pend = page.locator("#status .pend");
-  await expect(pend).toHaveText("尚未送出");
-  await expect(pend).toHaveCSS("color", onBand);
+  await expect(page.locator("#status")).toHaveCSS("color", rgb(await v("--band-muted")));
 });
 
 test("a selection change keeps each photo's <img> node (no blank frame)", async ({ page }) => {
