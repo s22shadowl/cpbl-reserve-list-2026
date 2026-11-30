@@ -156,6 +156,19 @@ test("locked: submit off, picking and sharing still work, hit rate from the subm
   await expect(ans.locator(".dc")).toHaveCount(2);
 });
 
+test("locked before this club announced: no 已公布 wording, no answer key", async ({ page }) => {
+  const sample = data("official.sample.json"), { AEO: _, ...others } = sample.teams;
+  await page.route("**/data/official.sample.json", r => r.fulfill({ json: { ...sample, teams: others } }));
+  await mockLocked(page, null);
+  await open(page);
+  await expect(page.locator("#status")).toHaveText("送出已截止");
+  await expect(page.locator("#status")).toHaveAttribute("title", "送出已截止，球團名單公布後即可對答案");
+  await expect(page.locator("#save")).toBeDisabled();
+  await expect(page.locator("#heroOff")).toHaveText("送出已截止，球團名單公布後即可對答案。");
+  await page.locator("#tab-stats").click();
+  await expect(page.locator("section.ans:not(.mvf)")).toHaveCount(0);
+});
+
 test("locked without a submitted list: no hit rate and no hint, only the fan average", async ({ page }) => {
   await mockLocked(page, null);
   await open(page);

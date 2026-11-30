@@ -38,6 +38,14 @@ function offAnswer({roster,counts,N,saved,official,limit=LIMIT,cmp}){
   out.upsets=offUpsets(roster,counts,N,official);
   return out;
 }
+// Share-image hit line: only when the draft is exactly the submitted list, so the picture and the number agree.
+// draft/saved: Set or array of ids (saved null = unknown); official: id array or null. -> {x,denom} or null.
+function offShareHit(draft,saved,official){
+  if(!official||saved==null)return null;
+  const d=new Set(draft),s=new Set(saved);
+  if(!s.size||d.size!==s.size||[...d].some(id=>!s.has(id)))return null;
+  const o=offOverlap([...s],official);return{x:o.x,denom:o.denom};
+}
 // "2026-11-30" -> "11/30"; "" when missing or malformed.
 function offDate(ymd){
   const m=/^\d{4}-(\d{1,2})-(\d{1,2})$/.exec(String(ymd||""));

@@ -397,7 +397,9 @@ function switchListMode(){
 }
 $("modeBtn").onclick=$("modeHint").onclick=pressListMode;
 function fmt(t){const d=new Date(t);return isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()} ${hhmm(t)}`}
-const LOCKED_MSG="球團名單已公布，送出已截止";
+// Submits lock for every team at once, but clubs announce one by one: only a team with an official list says it is out.
+const LOCKED_PRE="球團名單已公布，",LOCKED_WAIT="送出已截止，球團名單公布後即可對答案";
+const lockedMsg=()=>clubKept?LOCKED_PRE+"送出已截止":LOCKED_WAIT;
 const curSaveState=()=>saveState({saving,saved,sel,locked,mineFailed,limit:LIMIT});
 function renderStatus(){
   const s=$("status"),btn=$("save");s.replaceChildren();
@@ -407,11 +409,11 @@ function renderStatus(){
   btn.classList.toggle("dirty",!armed&&!k.disabled&&(k.kind==="changed"||k.kind==="unsent")); // no dot on a button that cannot be pressed (over the limit)
   btn.classList.toggle("arm",armed);
   btn.querySelector(".lb").textContent=armed?"確定送出？":k.label;
-  if(k.kind==="locked")btn.title=LOCKED_MSG;else if(k.over)btn.title=`移出 ${k.over} 人後才能送出`;else btn.removeAttribute("title");
-  s.title=k.kind==="locked"?LOCKED_MSG:"";
+  if(k.kind==="locked")btn.title=lockedMsg();else if(k.over)btn.title=`移出 ${k.over} 人後才能送出`;else btn.removeAttribute("title");
+  s.title=k.kind==="locked"?lockedMsg():"";
   if(k.kind==="saving")s.append("送出中…");
   else if(k.kind==="connecting")s.append("連線中…");
-  else if(k.kind==="locked")s.append(el("span",{class:"st-long",text:"球團名單已公布，"}),"送出已截止"); // phones show the short half
+  else if(k.kind==="locked")s.append(...(clubKept?[el("span",{class:"st-long",text:LOCKED_PRE})]:[]),"送出已截止"); // phones show the short half
   else if(k.kind==="unknown")s.append(el("span",{class:"warn",text:"無法確認送出狀態"}));
   else if(k.kind==="empty")s.append("點選球員加入名單");
   else if(k.kind==="sent")s.append("已送出"+(savedAt?" "+fmt(savedAt):""));
@@ -773,7 +775,8 @@ async function drawCard(){
   const ink=TH["--ink"],muted=TH["--muted"],line=TH["--line"];
   const SANS='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',NUM='"Rajdhani","Arial Narrow",sans-serif';
   const title="我的"+T.name+" 60 人名單預測";
-  const all=title+"未保留人0123456789"+GORD.split("").map(g=>GN[g]).join("")+ROSTER.map(p=>p.n).join("");
+  const hit=offShareHit(sel,saved,clubKept&&[...clubKept]),hitText=hit?`與球團重疊 ${hit.x} / ${hit.denom}`:"";
+  const all=title+hitText+"未保留人0123456789"+GORD.split("").map(g=>GN[g]).join("")+ROSTER.map(p=>p.n).join("");
   try{
     await Promise.all([
       document.fonts.load("400 28px "+SANS,all),document.fonts.load("500 34px "+SANS,all),
@@ -805,6 +808,7 @@ async function drawCard(){
   bandFill(0,195);c.fillStyle=T.acc;c.fillRect(0,185,W,10);
   c.textAlign="left";c.fillStyle=deriveTheme(T).light["--band-muted"];c.font="700 28px "+NUM;
   c.letterSpacing="6px";c.fillText(T.en.toUpperCase()+" · 2027",P,67);c.letterSpacing="0px";
+  if(hitText){c.textAlign="right";c.fillStyle="#fff";c.font="700 30px "+SANS;c.fillText(hitText,W-P,67);c.textAlign="left"}
   let ts=84;for(;ts>40;ts--){c.font="700 "+ts+"px "+SANS;if(c.measureText(title).width<=W-2*P)break}
   c.fillStyle="#fff";c.font="700 "+ts+"px "+SANS;c.fillText(title,P,147,W-2*P);
   let y=221;
@@ -856,7 +860,7 @@ function showOfficialCopy(){
   const d=club?offDate(officialList.updated):"";
   const what=club?`球團的 ${officialList.season||2027} 年度保留名單${d?"（"+d+"）":""}已公布`:"球團名單已公布";
   h.textContent=locked
-    ?`${what}，送出已截止。`
+    ?(club?`${what}，送出已截止。`:LOCKED_WAIT+"。")
     :`${what}，可到「大家的統計」對答案。`;
   h.hidden=false;
 }

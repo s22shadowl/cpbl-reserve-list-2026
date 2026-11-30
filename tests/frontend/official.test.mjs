@@ -8,8 +8,8 @@ const root = new URL("../../docs/", import.meta.url);
 
 const ctx = vm.createContext({});
 for (const f of ["limit.js", "official.js"]) vm.runInContext(readFileSync(new URL(f, root), "utf8"), ctx, { filename: fileURLToPath(new URL(f, root)) });
-const { offOverlap, offFanAverage, offConsensus, offUpsets, offAnswer, offDate, OFF_MIN_N, LIMIT } =
-  vm.runInContext("({offOverlap,offFanAverage,offConsensus,offUpsets,offAnswer,offDate,OFF_MIN_N,LIMIT})", ctx);
+const { offOverlap, offFanAverage, offConsensus, offUpsets, offAnswer, offDate, offShareHit, OFF_MIN_N, LIMIT } =
+  vm.runInContext("({offOverlap,offFanAverage,offConsensus,offUpsets,offAnswer,offDate,offShareHit,OFF_MIN_N,LIMIT})", ctx);
 const plain = o => JSON.parse(JSON.stringify(o));
 
 // roster p1..p6, position order = id order
@@ -102,4 +102,15 @@ test("offDate: M/D without leading zeros, empty when missing", () => {
   assert.equal(offDate(""), "");
   assert.equal(offDate(undefined), "");
   assert.equal(offDate("11/30"), "");
+});
+
+test("offShareHit: only when the draft equals the submitted list", () => {
+  const off = ["a", "b", "c"];
+  assert.deepEqual({ ...offShareHit(new Set(["a", "b", "x"]), new Set(["x", "b", "a"]), off) }, { x: 2, denom: 3 });
+  assert.deepEqual({ ...offShareHit(["a", "b"], ["b", "a"], off) }, { x: 2, denom: 2 });
+  assert.equal(offShareHit(new Set(["a", "b"]), new Set(["a", "c"]), off), null); // same size, different ids
+  assert.equal(offShareHit(new Set(["a", "b", "c"]), new Set(["a", "b"]), off), null); // draft has an extra pick
+  assert.equal(offShareHit(new Set(), new Set(), off), null); // nothing submitted
+  assert.equal(offShareHit(new Set(["a"]), null, off), null); // submitted list unknown
+  assert.equal(offShareHit(new Set(["a"]), new Set(["a"]), null), null); // no official list for this team
 });
