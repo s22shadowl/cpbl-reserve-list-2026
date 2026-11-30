@@ -91,6 +91,14 @@ def check_official(official: dict, teams_json: dict, label: str) -> List[str]:
             errors.append(f"{label}：{code} 的 ID 重複")
         if len(ids) > LIMIT:
             errors.append(f"{label}：{code} 超過 {LIMIT} 人（{len(ids)}）")
+    for code, ids in (official.get("out") or {}).items():
+        if code not in teams:
+            errors.append(f"{label}：out 的 {code} 不是已知球隊")
+            continue
+        known = {p["id"] for p in teams[code].get("players", [])}
+        unknown = [i for i in ids if i not in known]
+        if unknown:
+            errors.append(f"{label}：out 的 {code} 有不在球員名單中的 ID {unknown}")
     return errors
 
 

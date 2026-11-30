@@ -64,7 +64,8 @@ def test_sample_takes_everyone_when_team_has_fewer_than_limit():
 
 def test_build_official_normalizes_source():
     src = {"season": 2027, "updated": "2026-11-30", "teams": {"ACN": ["0000000002", "0000000001"]}}
-    assert build_official(src) == {"season": 2027, "updated": "2026-11-30", "teams": {"ACN": ["0000000001", "0000000002"]}}
+    assert build_official(src) == {"season": 2027, "updated": "2026-11-30", "teams": {"ACN": ["0000000001", "0000000002"]},
+                                   "out": {}, "outOther": [], "league": None}
 
 
 @pytest.mark.parametrize("bad", [{"season": 2027, "updated": "x", "teams": {}}, {"updated": "2026-11-30", "teams": {}},
@@ -117,3 +118,40 @@ def test_check_official_flags_duplicates_and_too_many():
     assert any("重複" in e for e in check_official(dup, teams, "f"))
     many = {"season": 2027, "updated": "2026-11-30", "teams": {"ACN": [p["id"] for p in teams["teams"]["ACN"]["players"][:61]]}}
     assert any("60" in e for e in check_official(many, teams, "f"))
+
+
+def _src(**extra):
+    return {"season": 2027, "updated": "2026-11-30", "teams": {"AEO": ["0000000003"]}, **extra}
+
+
+def test_build_official_passes_out_and_other():
+    other = [{"team": "AEO", "name": "林哲瑄", "reason": "removed"}]
+    out = build_official(_src(out={"AEO": ["0000000002", "0000000001"]}, outOther=other, league="https://x"))
+    assert out["out"]["AEO"] == ["0000000001", "0000000002"]
+    assert out["outOther"] == other
+    assert out["league"] == "https://x"
+
+
+def test_build_official_rejects_out_overlapping_kept():
+    with pytest.raises(ValueError, match="同時"):
+        build_official(_src(out={"AEO": ["0000000003"]}))
+
+
+def test_build_official_rejects_bad_out_reason():
+    with pytest.raises(ValueError):
+        build_official(_src(outOther=[{"team": "AEO", "name": "林哲瑄", "reason": "x"}]))
+
+
+def test_sample_out_is_roster_minus_kept():
+    teams = make_teams()
+    out = sample_official(teams, seed=7)
+    assert out["outOther"] == [] and out["league"] is None
+    for code, team in teams["teams"].items():
+        everyone = {p["id"] for p in team["players"]}
+        assert set(out["out"][code]) | set(out["teams"][code]) == everyone
+        assert not set(out["out"][code]) & set(out["teams"][code])
+
+
+def test_check_official_flags_unknown_out_id():
+    errors = check_official({"teams": {}, "out": {"AEO": ["9999999999"]}}, make_teams(), "x")
+    assert any("不在球員名單" in e for e in errors)

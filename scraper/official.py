@@ -49,13 +49,40 @@ def _weight(p: dict) -> float:
 def sample_official(teams_json: dict, seed: int = SEED, per_team: int = LIMIT) -> dict:
     """Weighted sampling without replacement (Efraimidis-Spirakis), deterministic per seed and team."""
     out: Dict[str, List[str]] = {}
+    left: Dict[str, List[str]] = {}
     for code, team in teams_json["teams"].items():
         players = team["players"]
         rng = random.Random(f"{seed}:{code}")
         keyed = sorted(((rng.random() ** (1 / _weight(p)), p["id"]) for p in players), reverse=True)
         out[code] = sorted(pid for _, pid in keyed[:per_team])
-    return {"season": LIST_SEASON, "updated": teams_json["updated"], "teams": out}
+        left[code] = sorted(pid for _, pid in keyed[per_team:])
+    return {"season": LIST_SEASON, "updated": teams_json["updated"], "teams": out, "out": left, "outOther": [], "league": None}
 
+
+OUT_REASONS = ("removed", "fa")
+
+def _check_out(out, teams: dict) -> dict:
+    if not isinstance(out, dict) or not all(isinstance(v, list) for v in out.values()):
+        raise ValueError("out 必須是 {球隊代碼: [球員 ID, ...]}")
+    for code, ids in out.items():
+        if code not in TEAM_CODES:
+            raise ValueError(f"out 有未知的球隊代碼 {code!r}（可用：{', '.join(TEAM_CODES)}）")
+        for pid in ids:
+            if not (isinstance(pid, str) and PLAYER_ID.fullmatch(pid)):
+                raise ValueError(f"out 的 {code} 球員 ID {pid!r} 必須是 10 碼數字字串")
+        both = sorted(set(ids) & set(teams.get(code, [])))
+        if both:
+            raise ValueError(f"{code} 的 {both} 同時在 teams 與 out")
+    return out
+
+def _check_out_other(other) -> list:
+    if not isinstance(other, list):
+        raise ValueError("outOther 必須是陣列")
+    for e in other:
+        if not (isinstance(e, dict) and e.get("team") in TEAM_CODES and isinstance(e.get("name"), str) and e["name"]
+                and e.get("reason") in OUT_REASONS):
+            raise ValueError(f"outOther 項目 {e!r} 必須有 team（球隊代碼）、name、reason（{'／'.join(OUT_REASONS)}）")
+    return other
 
 def build_official(src: dict) -> dict:
     if not isinstance(src, dict) or not isinstance(src.get("season"), int):
@@ -71,7 +98,10 @@ def build_official(src: dict) -> dict:
         for pid in ids:
             if not (isinstance(pid, str) and PLAYER_ID.fullmatch(pid)):
                 raise ValueError(f"{code} 的球員 ID {pid!r} 必須是 10 碼數字字串")
-    return {"season": src["season"], "updated": src["updated"], "teams": {c: sorted(ids) for c, ids in teams.items()}}
+    out = _check_out(src.get("out") or {}, teams)
+    return {"season": src["season"], "updated": src["updated"], "teams": {c: sorted(ids) for c, ids in teams.items()},
+            "out": {c: sorted(ids) for c, ids in out.items()}, "outOther": _check_out_other(src.get("outOther") or []),
+            "league": src.get("league")}
 
 
 def _write(path: Path, data: dict) -> None:
