@@ -5,7 +5,7 @@
 ## 部署
 
 - 前端：GitHub Pages，`main` 分支的 `docs/` → https://s22shadowl.github.io/cpbl-reserve-list-2026/
-- 後端：Cloudflare Worker `cpbl-reserve-2026-api` → https://cpbl-reserve-2026-api.cpbl-status.workers.dev ，D1 `cpbl-reserve-2026`，secret `IP_SALT` 已設定。
+- 後端（已停用）：Cloudflare Worker `cpbl-reserve-2026-api` 已於 2026-11-30 刪除（程式碼仍在 `worker/`）；D1 `cpbl-reserve-2026` 待確認備份後刪除。
 - **2026-11-30 送出截止後轉為純前端（roadmap P3-4）**：前端只讀 `docs/data/results.json`（`node scripts/results.mjs <picks.json>` 從正式 D1 匯出的名單產生，不含 voter／ip_hash），不再呼叫 Worker；本機讀 `results.sample.json`（`node scripts/results.mjs --sample`）。個人對答案用本機草稿（localStorage）比對。Worker 與 D1 等前端上線後停用，D1 完整備份放在 repo 外。
 
 ## 更新球員資料
