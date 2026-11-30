@@ -376,7 +376,7 @@ section.grp{margin-bottom:22px;scroll-margin-top:calc(var(--hh,150px) + 10px)}
 @media (max-width:640px){.tcard{min-height:78px;padding:14px 16px 13px;gap:2px}.tcard b{font-size:20px}.tcard .wm{font-size:clamp(40px,19cqi,68px)}}
 .tcard:hover{filter:brightness(1.08)}
 .tcard:focus-visible{outline:3px solid var(--text);outline-offset:2px}
-/* optional arrow on the right (名單外 entry and team bars); the watermark moves left of it */
+/* optional arrow on the right (六隊非保留總名單 entry and team bars); the watermark moves left of it */
 .tcard .go{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:700;font-size:24px;line-height:1}
 .tcard:has(>.go){padding-right:48px}
 .tcard .go~.wm{right:50px}
@@ -422,7 +422,7 @@ a.btn{text-decoration:none}
 .ans>.hint{margin:10px 0 0}
 @media (max-width:640px){.ags,.dcs{grid-template-columns:1fr}.hit .big b{font-size:34px}.ans{padding-inline:12px}.rank.club .rk .nm small{display:none}}
 
-/* 名單外球員 (#out): entry cards (a .tcard: picker below the grid, stats tab above the answer block), back link,
+/* 六隊非保留總名單 (#out): entry cards (a .tcard: picker below the grid, stats tab above the answer block), back link,
    sort toggle, team bars (a .tcard) linking to the team, and cards sized like .tile that open the player dialog */
 .outlink{margin-top:10px}
 #statsBody>.outlink{margin:0 0 12px;min-height:0;padding-block:12px 13px}
