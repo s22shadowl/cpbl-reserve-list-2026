@@ -1,7 +1,6 @@
 // Final fan results (roadmap P3-4): picks exported from D1 -> docs/data/results.json, read by the static site
 // once submitting has closed. No voter or ip_hash leaves the export.
 //   node scripts/results.mjs <picks.json>   picks.json = `wrangler d1 execute DB --remote --json --command "SELECT team, ids FROM picks"`
-//   node scripts/results.mjs --sample       docs/data/results.sample.json from the local fake picks (worker/scripts/seed-dev.mjs)
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -46,20 +45,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const data = f => new URL("../docs/data/" + f, import.meta.url);
   const read = f => JSON.parse(readFileSync(data(f), "utf8"));
   const teams = read("teams.json").teams, arg = process.argv[2];
-  let picks, official, file;
-  if (arg === "--sample") {
-    const { buildSeed } = await import("../worker/scripts/seed-dev.mjs");
-    official = read("official.sample.json").teams;
-    picks = Object.entries(buildSeed({ teams, official })).flatMap(([team, list]) => list.map(({ ids }) => ({ team, ids })));
-    file = "results.sample.json";
-  } else if (arg) {
-    picks = parsePicks(readExport(readFileSync(arg)));
-    official = read("official.json").teams;
-    file = "results.json";
-  } else {
-    console.error("usage: node scripts/results.mjs <picks.json> | --sample");
+  if (!arg) {
+    console.error("usage: node scripts/results.mjs <picks.json>");
     process.exit(1);
   }
+  const picks = parsePicks(readExport(readFileSync(arg))), official = read("official.json").teams, file = "results.json";
   const res = buildResults({ picks, official, teams, closed: "2026-11-30" });
   writeFileSync(data(file), JSON.stringify(res) + "\n");
   console.log(`wrote docs/data/${file}: ` + Object.entries(res.teams).map(([c, t]) => `${c} ${t.n}`).join(", "));

@@ -3,8 +3,8 @@ import json
 import pytest
 
 from scraper.check import check_official
-from scraper.models import TEAM_CODES
-from scraper.official import LIMIT, build_official, main, sample_official
+from scraper.models import LIMIT, TEAM_CODES
+from scraper.official import build_official, main
 
 
 def make_player(i, level="二軍", rk=None, s=None):
@@ -27,39 +27,6 @@ def make_teams(n=90):
             players.append(make_player(i))
     return {"updated": "2026-11-15", "teams": {c: {"players": [dict(p, id=f"{k * 1000 + int(p['id']):010d}") for p in players]}
                                                 for k, c in enumerate(TEAM_CODES)}}
-
-
-def test_sample_has_sixty_distinct_selectable_players_per_team():
-    teams = make_teams()
-    out = sample_official(teams, seed=7)
-    assert out["season"] == 2027 and out["updated"] == "2026-11-15"
-    assert set(out["teams"]) == set(TEAM_CODES)
-    for code, ids in out["teams"].items():
-        assert len(ids) == LIMIT == len(set(ids))
-        assert set(ids) <= {p["id"] for p in teams["teams"][code]["players"]}
-
-
-def test_sample_is_deterministic_and_seed_dependent():
-    teams = make_teams()
-    assert sample_official(teams, seed=7) == sample_official(teams, seed=7)
-    assert sample_official(teams, seed=7) != sample_official(teams, seed=8)
-
-
-def test_sample_prefers_first_team_core_and_rookies_but_is_not_pure_filter():
-    teams = make_teams(n=120)
-    ids = set(sample_official(teams, seed=7)["teams"]["ACN"])
-    pool = teams["teams"]["ACN"]["players"]
-    core = [p["id"] for p in pool if p["l"] == "一軍"]
-    rookies = [p["id"] for p in pool if p.get("rk")]
-    rest = [p["id"] for p in pool if p["l"] == "二軍" and not p.get("rk")]
-    assert len(ids & set(core)) >= 17
-    assert len(ids & set(rookies)) >= 7
-    assert ids & set(rest)
-
-
-def test_sample_takes_everyone_when_team_has_fewer_than_limit():
-    teams = make_teams(n=40)
-    assert len(sample_official(teams, seed=1)["teams"]["ACN"]) == 40
 
 
 def test_build_official_normalizes_source():
@@ -86,16 +53,12 @@ def test_build_official_rejects_unknown_team():
         build_official({"season": 2027, "updated": "2026-11-30", "teams": {"XXX": ["0000000001"]}})
 
 
-def test_main_writes_official_and_sample(tmp_path, monkeypatch):
+def test_main_writes_official(tmp_path, monkeypatch):
     (tmp_path / "docs/data").mkdir(parents=True)
     (tmp_path / "scraper/official").mkdir(parents=True)
-    (tmp_path / "docs/data/teams.json").write_text(json.dumps(make_teams()), encoding="utf-8")
     monkeypatch.setattr("scraper.official.REPO", tmp_path)
     assert main([]) == 0
     assert not (tmp_path / "docs/data/official.json").exists()  # no source yet: nothing to publish
-    assert main(["--sample"]) == 0
-    sample = json.loads((tmp_path / "docs/data/official.sample.json").read_text(encoding="utf-8"))
-    assert len(sample["teams"]["ACN"]) == LIMIT
     (tmp_path / "scraper/official/2027.json").write_text(json.dumps({"season": 2027, "updated": "2026-11-30", "teams": {"ACN": ["0000000001"]}}), encoding="utf-8")
     assert main([]) == 0
     assert json.loads((tmp_path / "docs/data/official.json").read_text(encoding="utf-8"))["teams"] == {"ACN": ["0000000001"]}
@@ -103,7 +66,9 @@ def test_main_writes_official_and_sample(tmp_path, monkeypatch):
 
 def test_check_official_accepts_valid_and_reports_unknown_ids():
     teams = make_teams()
-    good = sample_official(teams, seed=1)
+    good = {"season": 2027, "updated": "2026-11-30",
+            "teams": {c: [p["id"] for p in t["players"][:LIMIT]] for c, t in teams["teams"].items()},
+            "out": {c: [p["id"] for p in t["players"][LIMIT:]] for c, t in teams["teams"].items()}}
     assert check_official(good, teams, "official.json") == []
     bad = json.loads(json.dumps(good))
     bad["teams"]["ACN"][0] = "9999999999"
@@ -140,16 +105,6 @@ def test_build_official_rejects_out_overlapping_kept():
 def test_build_official_rejects_bad_out_reason():
     with pytest.raises(ValueError):
         build_official(_src(outOther=[{"team": "AEO", "name": "林哲瑄", "reason": "x"}]))
-
-
-def test_sample_out_is_roster_minus_kept():
-    teams = make_teams()
-    out = sample_official(teams, seed=7)
-    assert out["outOther"] == [] and out["league"] is None
-    for code, team in teams["teams"].items():
-        everyone = {p["id"] for p in team["players"]}
-        assert set(out["out"][code]) | set(out["teams"][code]) == everyone
-        assert not set(out["out"][code]) & set(out["teams"][code])
 
 
 def test_check_official_flags_unknown_out_id():

@@ -19,7 +19,7 @@ function isLocal(hostname) {
   vm.runInContext(readFileSync(src, "utf8"), ctx, { filename: fileURLToPath(src) });
   return vm.runInContext("IS_LOCAL", ctx);
 }
-// IS_LOCAL picks the API (local Worker) and the official file (sample), independent of FLAGS.official.
+// IS_LOCAL keeps Web Analytics off on localhost, independent of FLAGS.official.
 test("IS_LOCAL is true for localhost and 127.0.0.1 only", () => {
   assert.equal(isLocal("localhost"), true);
   assert.equal(isLocal("127.0.0.1"), true);
@@ -27,13 +27,12 @@ test("IS_LOCAL is true for localhost and 127.0.0.1 only", () => {
   assert.equal(isLocal("example.com"), false);
 });
 
-// flags.js decides IS_LOCAL; no other script may test the hostname itself (app.js only reads IS_LOCAL, plus the
-// local Worker URL it points to when IS_LOCAL is true).
+// flags.js decides IS_LOCAL; no other script may test the hostname itself.
 test("only flags.js decides whether the page is local", () => {
   const dir = new URL("../../docs/", import.meta.url);
   const offenders = [];
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".js") && f !== "flags.js")) {
-    const code = readFileSync(new URL(f, dir), "utf8").replace(/http:\/\/localhost:8787/g, "");
+    const code = readFileSync(new URL(f, dir), "utf8");
     if (/location\.hostname|LOCAL_HOSTS|["'`](localhost|127\.0\.0\.1)["'`]/.test(code)) offenders.push(f);
   }
   assert.deepEqual(offenders, []);

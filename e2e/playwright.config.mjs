@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-// Static site only: submitting closed on 2026-11-30 (roadmap P3-4), so no Worker; localhost reads the *.sample.json data.
+// Static site only: submitting closed on 2026-11-30 (roadmap P3-4), so no Worker; it reads the final data/official.json and data/results.json.
 // The static server uses 8081 so a 8080 preview can stay up.
 export default defineConfig({
   testDir: "tests",

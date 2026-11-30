@@ -1,10 +1,10 @@
 // Smoke tests for the glue in docs/app.js (buttons, tabs, localStorage, the static results). Default 刪減 mode (whole team kept).
-// Submitting closed on 2026-11-30 (roadmap P3-4): localhost reads data/results.sample.json (`node scripts/results.mjs --sample`)
-// and official.sample.json; no Worker is involved.
+// Submitting closed on 2026-11-30 (roadmap P3-4): the site reads the final data/results.json and data/official.json;
+// no Worker is involved.
 import { test, expect } from "@playwright/test";
 import { TEAM, TEAMS, data, open, pick60, cutTo60, usePickMode, listsSubmitted } from "./helpers.mjs";
 
-const AEO = { official: data("official.sample.json").teams.AEO, results: data("results.sample.json").teams.AEO };
+const AEO = { official: data("official.json").teams.AEO, results: data("results.json").teams.AEO };
 
 test("closed: no submit button, fixed status, hero says the club list is out; nothing calls the Worker", async ({ page }) => {
   const worker = [];
@@ -55,7 +55,7 @@ test("hit rate follows the local draft: over 60 and empty explain, 60 shows the 
 });
 
 test("results file missing: the stats tab says it cannot read them, picking still works", async ({ page }) => {
-  await page.route("**/data/results.sample.json", r => r.fulfill({ status: 404, body: "" }));
+  await page.route("**/data/results.json", r => r.fulfill({ status: 404, body: "" }));
   await open(page);
   await page.locator("#tab-stats").click();
   await expect(page.locator("#statsBody .empty")).toContainText("暫時讀不到統計");
@@ -91,7 +91,7 @@ test("draft survives a reload", async ({ page }) => {
   await expect(page.locator("#selN")).toHaveText(String(n - 3));
 });
 
-test("official answers (on for localhost): stats tab only, never on picker cards", async ({ page }) => {
+test("official answers: stats tab only, never on picker cards", async ({ page }) => {
   await open(page);
   await expect(page.locator(".tile .cd")).toHaveCount(0);
 
@@ -224,11 +224,10 @@ test("copy text: team heading, kept players by position, the not-kept players, a
   expect(lines.at(-1)).toBe(u.origin + u.pathname + "#guardians"); // the bare team URL: the tracking query is dropped
 });
 
-// Official list file: localhost reads official.sample.json (production reads official.json, untested here).
 for (const [why, reply] of [["missing (404)", { status: 404, body: "" }], ["malformed", { status: 200, contentType: "application/json", body: "{not json" }]]) {
   test(`official list file ${why}: no answer block, picking and stats still work`, async ({ page }) => {
     let asked = 0;
-    await page.route("**/data/official.sample.json", r => { asked++; return r.fulfill(reply); });
+    await page.route("**/data/official.json", r => { asked++; return r.fulfill(reply); });
     await open(page);
     expect(asked).toBe(1);
     const n = Number(await page.locator("#selN").textContent());

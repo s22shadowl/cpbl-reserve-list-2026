@@ -76,7 +76,7 @@ def check(teams_json: dict, roster_json: dict, photo_ids: frozenset,
 
 
 def check_official(official: dict, teams_json: dict, label: str) -> List[str]:
-    """Official (or sample) list ids must belong to that team's selectable players, at most LIMIT each."""
+    """Official list ids must belong to that team's selectable players, at most LIMIT each."""
     errors: List[str] = []
     teams = teams_json.get("teams", {})
     for code, ids in (official.get("teams") or {}).items():
@@ -109,10 +109,9 @@ def main() -> int:
     photo_ids = frozenset(p.stem for p in (REPO / "docs/photos").glob("*.webp"))
     overrides = load_overrides(REPO / "scraper/overrides.json")
     errors, warnings = check(teams_json, roster_json, photo_ids, overrides)
-    for name in ("official.json", "official.sample.json"):
-        path = REPO / "docs/data" / name
-        if path.exists():
-            errors += check_official(json.loads(path.read_text(encoding="utf-8")), teams_json, name)
+    path = REPO / "docs/data/official.json"
+    if path.exists():
+        errors += check_official(json.loads(path.read_text(encoding="utf-8")), teams_json, "official.json")
     for w in warnings:
         log.warning("警告：%s", w)
     for e in errors:

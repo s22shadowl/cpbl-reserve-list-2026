@@ -1,63 +1,21 @@
-"""Official reserve list data: python -m scraper.official [--sample]
+"""Official reserve list data: python -m scraper.official
 
-Without flags: scraper/official/2027.json (hand-curated from the league announcement, if present)
--> docs/data/official.json. With --sample: docs/data/official.sample.json, a plausible fake list for
-development, picked from docs/data/teams.json with a fixed seed.
+scraper/official/2027.json (hand-curated from the league announcement, if present) -> docs/data/official.json.
 """
 
 import argparse
 import json
 import logging
-import random
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import List, Optional
 
-from scraper.models import LIMIT, PLAYER_ID, TEAM_CODES
+from scraper.models import PLAYER_ID, TEAM_CODES
 
 LIST_SEASON = 2027  # year of the reserve list; models.SEASON (2026) is the stats/rookie season
-SEED = 2027
 REPO = Path(__file__).resolve().parent.parent
 log = logging.getLogger(__name__)
-
-# Sampling weights: clubs keep first-team regulars and fresh draftees far more often than depth players.
-W_CORE, W_FIRST, W_ROOKIE, W_REST = 8.0, 4.0, 4.0, 1.0
-CORE_OUTS, CORE_PA = 120, 250  # same thresholds as docs/stats.js statTier()
-
-
-def _outs(ip) -> int:
-    whole, _, frac = str(ip or "").partition(".")
-    return (int(whole) if whole.isdigit() else 0) * 3 + (int(frac) if frac.isdigit() else 0)
-
-
-def _is_core(p: dict) -> bool:
-    a = (p.get("s") or {}).get("A")
-    if not a:
-        return False
-    return _outs(a.get("ip")) >= CORE_OUTS if p.get("g") == "P" else (a.get("pa") or 0) >= CORE_PA
-
-
-def _weight(p: dict) -> float:
-    if _is_core(p):
-        return W_CORE
-    if p.get("l") == "一軍":
-        return W_FIRST
-    return W_ROOKIE if p.get("rk") else W_REST
-
-
-def sample_official(teams_json: dict, seed: int = SEED, per_team: int = LIMIT) -> dict:
-    """Weighted sampling without replacement (Efraimidis-Spirakis), deterministic per seed and team."""
-    out: Dict[str, List[str]] = {}
-    left: Dict[str, List[str]] = {}
-    for code, team in teams_json["teams"].items():
-        players = team["players"]
-        rng = random.Random(f"{seed}:{code}")
-        keyed = sorted(((rng.random() ** (1 / _weight(p)), p["id"]) for p in players), reverse=True)
-        out[code] = sorted(pid for _, pid in keyed[:per_team])
-        left[code] = sorted(pid for _, pid in keyed[per_team:])
-    return {"season": LIST_SEASON, "updated": teams_json["updated"], "teams": out, "out": left, "outOther": [], "league": None}
-
 
 OUT_REASONS = ("removed", "fa")
 
@@ -112,12 +70,7 @@ def _write(path: Path, data: dict) -> None:
 def main(argv: Optional[List[str]] = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--sample", action="store_true", help="產生開發用的假官方名單 official.sample.json")
-    args = ap.parse_args(argv)
-    if args.sample:
-        teams_json = json.loads((REPO / "docs/data/teams.json").read_text(encoding="utf-8"))
-        _write(REPO / "docs/data/official.sample.json", sample_official(teams_json))
-        return 0
+    ap.parse_args(argv)
     src = REPO / "scraper/official" / f"{LIST_SEASON}.json"
     if not src.exists():
         log.info("找不到 %s，略過（官方名單公布後再整理）", src)

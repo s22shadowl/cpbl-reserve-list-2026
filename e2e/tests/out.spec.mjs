@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { TEAM, TEAMS, data } from "./helpers.mjs";
 
-const OFFICIAL = "**/official.sample.json";
-const official = data("official.sample.json");
+const OFFICIAL = "**/data/official.json";
+const official = data("official.json");
 const outCount = Object.values(official.out).reduce((n, ids) => n + ids.length, 0);
 
 async function openOut(page) {

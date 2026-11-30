@@ -834,16 +834,16 @@ initMode();
   const [yy,mm,dd]=String(DATA.updated||"").split("-");
   if(dd)$("srcDate").textContent=`${yy} 年 ${+mm} 月 ${+dd} 日`;
   if(FLAGS.official){
-    // dev (localhost) reads the sample list; a missing file just leaves the feature hidden
+    // final official list (dev and production alike); a missing file just leaves the feature hidden
     try{
-      const r=await fetch(IS_LOCAL?"data/official.sample.json":"data/official.json",{cache:"no-cache"});
+      const r=await fetch("data/official.json",{cache:"no-cache"});
       if(r.ok){const j=await r.json();if(j&&j.teams)officialList=j}
     }catch(e){}
     if(officialList)$("disclaimer").textContent="球團名單依中職公告；球迷名單僅為模擬。";
   }
-  // final fan results; dev (localhost) reads the sample. Missing: the stats tab says it cannot read them.
+  // final fan results (dev and production alike). Missing: the stats tab says it cannot read them.
   try{
-    const r=await fetch(IS_LOCAL?"data/results.sample.json":"data/results.json",{cache:"no-cache"});
+    const r=await fetch("data/results.json",{cache:"no-cache"});
     if(r.ok){const j=await r.json();if(j&&j.teams)RESULTS=j}
   }catch(e){}
   AVAIL=TEAMS.filter(t=>DATA.teams[t.code]);
