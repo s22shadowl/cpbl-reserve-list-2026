@@ -40,10 +40,9 @@ docs/                 前端
   data/official.json  官方名單（scraper.official 產生）
   data/results.json   球迷名單最終統計（scripts/results.mjs 產生）
   photos/             球員照片（scraper 產生）
-worker/               Cloudflare Worker
+worker/               Cloudflare Worker（已停用，2026-11-30 刪除，程式碼留作參考）
   src/index.js        API
   src/roster.json     允許送出的球員 ID（scraper 產生，須與 teams.json 一致）
-  scripts/seed-dev.mjs  本機假球迷名單
 scraper/              爬蟲
   build.py            產生 teams.json、roster.json 與照片
   check.py            資料檢查
@@ -63,7 +62,6 @@ cd worker
 npm install
 npm run db:init     # 第一次：建立資料表
 npm run dev         # Worker：http://localhost:8787
-npm run db:seed     # 寫入假球迷名單（可選）
 npm run db:reset    # 清空本機統計
 
 # 另開終端機，在 repo 根目錄
