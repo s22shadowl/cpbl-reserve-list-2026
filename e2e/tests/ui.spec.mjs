@@ -275,7 +275,7 @@ test("bulk select: not enough slots → aria-disabled and 名額不足（需 N�
 // ---------- team picker + hero copy ----------
 test("picker: one card per team with name and a decorative watermark; the rules line names the exempt kinds", async ({ page }) => {
   await page.goto("/");
-  const cards = page.locator(".tcard");
+  const cards = page.locator("#tgrid .tcard");
   await expect(cards).toHaveCount(AVAIL.length);
   for (const [i, t] of AVAIL.entries()) {
     const c = cards.nth(i);

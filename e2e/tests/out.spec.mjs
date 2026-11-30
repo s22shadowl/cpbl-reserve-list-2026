@@ -76,3 +76,46 @@ test("missing out data hides entry and redirects", async ({ page }) => {
   expect(page.url()).not.toMatch(/#out$/);
   await expect(page.locator("#outLink")).toBeHidden();
 });
+
+test("back link returns to the picker", async ({ page }) => {
+  await openOut(page);
+  await page.locator(".outback").click();
+  await expect(page.locator("#picker")).toBeVisible();
+  await expect(page.locator("#outPage")).toBeHidden();
+});
+
+test("team section heading opens that team", async ({ page }) => {
+  await openOut(page);
+  const first = page.locator("section.outteam").first();
+  const code = await first.getAttribute("data-team");
+  const t = TEAMS.find(x => x.code === code);
+  await first.locator("h3 a").click();
+  await expect(page.locator("#app")).toBeVisible();
+  expect(page.url()).toMatch(new RegExp(`#${t.slug}$`));
+});
+
+test("card opens the player dialog; Escape returns focus to the card", async ({ page }) => {
+  await openOut(page);
+  const code = await page.locator("section.outteam").first().getAttribute("data-team");
+  const team = TEAMS.find(x => x.code === code);
+  const card = page.locator(".ocard").first();
+  const name = await card.locator(".nm").textContent();
+  await card.click();
+  const dialog = page.locator("#detail");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#detailT")).toContainText(name);
+  await expect(dialog.locator(".tm")).toHaveText(team.en);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(card).toBeFocused();
+});
+
+test("team page hero notice links to #out", async ({ page }) => {
+  await page.goto(TEAM);
+  await expect(page.locator(".tile").first()).toBeVisible();
+  const link = page.locator('#heroOff a[href="#out"]');
+  await expect(link).toHaveText(`看六隊名單外球員 ${total} 人 →`);
+  await link.click();
+  await expect(page.locator("#outPage")).toBeVisible();
+  expect(page.url()).toMatch(/#out$/);
+});
