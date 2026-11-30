@@ -98,6 +98,34 @@ test("edited switch needs a second press within 3 s; editing disarms it", async 
   await expect(name).toContainText("刪減");
 });
 
+test("clearing the list counts as edited: switching needs a second press", async ({ page }) => {
+  await open(page);
+  await page.locator("#clear").click();
+  await page.locator("#clear").click(); // second press confirms
+  await expect(page.locator("#selN")).toHaveText("0");
+
+  await page.locator("#modeBtn").click();
+  await expect(page.locator("#toast")).toHaveText("再按一次切換，名單會清空");
+  await expect(page.locator("#modeName")).toHaveText("確定？");
+  await expect(page.locator("#modeHint")).toHaveClass(/\barm\b/);
+  await expect(page.locator("#selN")).toHaveText("0");
+
+  await page.locator("#modeBtn").click();
+  await expect(page.locator("#modeName")).toContainText("挑選");
+  await expect(page.locator("#selN")).toHaveText("0");
+});
+
+test("pick mode without a draft starts from an empty list, also after reload", async ({ page }) => {
+  await open(page);
+  await usePickMode(page);
+  await expect(page.locator('.tile[aria-pressed="true"]')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".tile").first()).toBeVisible();
+  await expect(page.locator("#modeName")).toContainText("挑選");
+  await expect(page.locator("#selN")).toHaveText("0");
+  await expect(page.locator('.tile[aria-pressed="true"]')).toHaveCount(0);
+});
+
 test("mode is remembered per team", async ({ page }) => {
   await open(page);
   await usePickMode(page);
