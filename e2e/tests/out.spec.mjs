@@ -142,3 +142,33 @@ test("team page hero notice links to #out", async ({ page }) => {
   await expect(page.locator("#outPage")).toBeVisible();
   expect(page.url()).toMatch(/#out$/);
 });
+
+test("browser back to #out restores the scroll position", async ({ page }) => {
+  // Chromium restores scroll on its own; in-app/iOS browsers do not. Switch it off so the app has to do it.
+  await page.addInitScript(() => { history.scrollRestoration = "manual"; });
+  await openOut(page);
+  const sec = page.locator("section.outteam").nth(2);
+  await sec.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 40));
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  await sec.locator("h3 a").click();
+  await expect(page.locator("#app")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#outPage")).toBeVisible();
+  const after = await page.evaluate(() => window.scrollY);
+  expect(after).toBeGreaterThan(0);
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(2);
+});
+
+test("entering #out from the picker starts at the top, not at an old position", async ({ page }) => {
+  await openOut(page);
+  await page.locator('.outsort[data-v="all"]').click();
+  await page.evaluate(() => window.scrollTo(0, 600));
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.locator(".outback").click();
+  await expect(page.locator("#picker")).toBeVisible();
+  await page.locator("#outLink").click();
+  await expect(page.locator("#outPage")).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});

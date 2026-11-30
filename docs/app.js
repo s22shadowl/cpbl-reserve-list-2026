@@ -210,7 +210,18 @@ function renderOut(v){
   if(other.length)foot.append(el("p",{class:"outother",text:outOtherText(other)}));
   if(officialList.league)foot.append(el("p",{},el("a",{class:"outsrc",href:officialList.league,target:"_blank",rel:"noopener",text:"依中職契約保留球員名簿"})));
 }
-for(const b of document.querySelectorAll(".outsort"))b.onclick=()=>{store("rl-out-sort",b.dataset.v);renderOut(b.dataset.v)};
+for(const b of document.querySelectorAll(".outsort"))b.onclick=()=>{store("rl-out-sort",b.dataset.v);renderOut(b.dataset.v);saveOutY(null)}; // the layout changed: the old position means nothing
+// Scroll position of #out lives on its own history entry (state.outY): browser back/forward returns to that entry and
+// restores it, while a fresh visit from an entry link is a new entry with no state and starts at the top.
+let outYTimer=0;
+function saveOutY(y){
+  clearTimeout(outYTimer);outYTimer=0;
+  if(location.hash!=="#out")return; // a pending save must not land on the entry we just moved to
+  try{history.replaceState({...history.state,outY:y},"")}catch(e){}
+}
+window.addEventListener("scroll",()=>{if(!outYTimer&&location.hash==="#out")outYTimer=setTimeout(()=>saveOutY(scrollY),150)},{passive:true});
+$("outPage").addEventListener("click",()=>{if(outYTimer)saveOutY(scrollY)},true); // a click right after scrolling beats the timer
+
 function renderExempt(){
   const ex=$("exempt");ex.replaceChildren();
   const e=DATA.teams[T.code].exempt||{};
@@ -837,6 +848,9 @@ initMode();
   }catch(e){}
   AVAIL=TEAMS.filter(t=>DATA.teams[t.code]);
   buildTeamMenu();
-  window.addEventListener("hashchange",()=>{route();window.scrollTo(0,0)});
+  window.addEventListener("hashchange",()=>{
+    const y=location.hash==="#out"?history.state&&history.state.outY:null;
+    route();window.scrollTo(0,typeof y==="number"?y:0);
+  });
   route();
 })();

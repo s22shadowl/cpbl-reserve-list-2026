@@ -192,7 +192,8 @@ section.grp{margin-bottom:22px;scroll-margin-top:calc(var(--hh,150px) + 10px)}
 .tile[aria-pressed="true"] .stat.core{opacity:1}
 /* tile wrapper: a button cannot contain a button */
 .tw{position:relative;min-width:0;display:flex}
-.tw>.tile{flex:1;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tw>.tile{flex:1}
+.tw>.tile,.ocard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .info{position:absolute;top:5px;right:5px;z-index:3;width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.9);
   background:rgba(var(--shade-rgb),.35);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .info svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
