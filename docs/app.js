@@ -97,6 +97,9 @@ function applyTheme(t){
 function teamFromHash(){const h=location.hash.replace("#","");return AVAIL.find(t=>t.slug===h||t.code===h)||null}
 function route(){
   closeTeamMenu($("teamMenu").contains(document.activeElement)); // e.g. the back button while it is open
+  modalOpener=null; // the opener belongs to the page being left: close without returning focus to it
+  if(!$("detail").hidden)closeDetail();
+  if(!$("sheet").hidden)closeSheet();
   if(location.hash==="#out"){
     if(officialList&&officialList.out){T=null;showOut();return}
     location.replace("#");return; // no official out list: back to the picker (the hashchange routes there)

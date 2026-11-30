@@ -63,6 +63,24 @@ test("back from #out restores picker", async ({ page }) => {
   await expect(page.locator("#outPage")).toBeHidden();
 });
 
+test("back from #out closes an open detail dialog", async ({ page }) => {
+  await openOut(page);
+  await page.locator(".ocard").first().click();
+  await expect(page.locator("#detail")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#detail")).toBeHidden();
+  await expect(page.locator("#picker")).toBeVisible();
+});
+
+test("hash change from a team page closes an open detail dialog", async ({ page }) => {
+  await page.goto(TEAM);
+  await page.locator(".info").first().click();
+  await expect(page.locator("#detail")).toBeVisible();
+  await page.goto("/#out");
+  await expect(page.locator("#detail")).toBeHidden();
+  await expect(page.locator("#outPage")).toBeVisible();
+});
+
 test("missing out data hides entry and redirects", async ({ page }) => {
   await page.route(OFFICIAL, async route => {
     const res = await route.fetch();
