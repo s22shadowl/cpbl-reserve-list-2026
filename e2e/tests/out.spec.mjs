@@ -144,7 +144,8 @@ test("team page hero notice links to #out", async ({ page }) => {
 });
 
 test("browser back to #out restores the scroll position", async ({ page }) => {
-  // Chromium restores scroll on its own; in-app/iOS browsers do not. Switch it off so the app has to do it.
+  // Turn off the browser's native scroll restoration so only the app's own restore is tested
+  // (the old code scrolled to 0,0 on every hashchange, which overrode the native restore).
   await page.addInitScript(() => { history.scrollRestoration = "manual"; });
   await openOut(page);
   const sec = page.locator("section.outteam").nth(2);

@@ -217,7 +217,7 @@ let outYTimer=0;
 function saveOutY(y){
   clearTimeout(outYTimer);outYTimer=0;
   if(location.hash!=="#out")return; // a pending save must not land on the entry we just moved to
-  try{history.replaceState({...history.state,outY:y},"")}catch(e){}
+  try{history.replaceState({...history.state,outY:y},"")}catch(e){/* Safari rate-limits replaceState; missing one save is harmless */}
 }
 window.addEventListener("scroll",()=>{if(!outYTimer&&location.hash==="#out")outYTimer=setTimeout(()=>saveOutY(scrollY),150)},{passive:true});
 $("outPage").addEventListener("click",()=>{if(outYTimer)saveOutY(scrollY)},true); // a click right after scrolling beats the timer
