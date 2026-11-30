@@ -29,6 +29,7 @@
 
 - `docs/flags.js`：`LOCAL_HOSTS`／`IS_LOCAL` 是判斷本機的唯一來源；`FLAGS.official` 自 2026-11-30 起全站開啟，正式站的 `official.json` 只放已公布的隊伍。
 - 新增一隊官方名單：`scraper/official/2027.json` 的名單 = 可選名單扣掉新聞列出的名單外球員，必須剛好 60 人，並在 `sources` 記下新聞網址與名單外姓名；接著 `python -m scraper.official`、`scraper.check`。
+- 名單外球員總覽（`#out`）：`2027.json` 的 `out`（可選的名單外球員 ID）與 `outOther`（引退、FA 等不做卡片者）是聯盟非保留名簿；新增或修正時兩者都要對照名簿，`scraper.check` 只驗 `out` 的 ID 在名單內。
 - 本機開啟時讀 `docs/data/official.sample.json`（`poetry run python -m scraper.official --sample` 產生，刻意 commit），正式站開啟後讀 `docs/data/official.json`。
 
 ## 測試
