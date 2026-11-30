@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 const root = new URL("../../docs/", import.meta.url);
 const ctx = vm.createContext({});
 for (const f of ["limit.js", "theme.js", "out.js"]) vm.runInContext(readFileSync(new URL(f, root), "utf8"), ctx, { filename: fileURLToPath(new URL(f, root)) });
-const { outSortPref, outRows, outSorted, outGroups, outTotal, OUT_REASON } =
-  vm.runInContext("({outSortPref,outRows,outSorted,outGroups,outTotal,OUT_REASON})", ctx);
+const { outSortPref, outRows, outSorted, outGroups, OUT_REASON } =
+  vm.runInContext("({outSortPref,outRows,outSorted,outGroups,OUT_REASON})", ctx);
 const plain = o => JSON.parse(JSON.stringify(o));
 
 const teamsData = {
@@ -48,10 +48,6 @@ test("outGroups groups by team order and skips empty teams", () => {
   assert.deepEqual(g[0].rows.map(x => x.p.id), ["y", "x"]);
 });
 
-test("outTotal sums out and outOther", () => {
-  assert.equal(outTotal({ out: { A: [1, 2], B: [3] }, outOther: [{}] }), 4);
-  assert.equal(outTotal({ teams: {} }), 0);
-});
 test("OUT_REASON labels", () => {
   assert.deepEqual(plain(OUT_REASON), { removed: "引退", fa: "FA" });
 });

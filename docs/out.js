@@ -34,9 +34,3 @@ function outGroups(rows, teamOrder) {
     .map(code => ({ code, rows: outSorted(rows.filter(x => x.code === code), teamOrder) }))
     .filter(g => g.rows.length > 0);
 }
-
-function outTotal(official) {
-  if (!official || !official.out) return 0;
-  const n = Object.values(official.out).reduce((s, a) => s + a.length, 0);
-  return n + ((official.outOther && official.outOther.length) || 0);
-}
