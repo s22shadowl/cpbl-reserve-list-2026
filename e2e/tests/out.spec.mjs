@@ -46,6 +46,15 @@ test("team page answer block links to #out", async ({ page }) => {
   await page.locator("#statsBody a.outlink").click();
   await expect(page.locator("#outPage")).toBeVisible();
   await expect(page.locator("#app")).toBeHidden();
+  expect(page.url()).toMatch(/#out$/);
+});
+
+test("direct first load of /#out shows the out page", async ({ page }) => {
+  await page.goto("/#out");
+  await expect(page.locator("#outPage")).toBeVisible();
+  await expect(page.locator("#app")).toBeHidden();
+  await expect(page.locator("#picker")).toBeHidden();
+  await expect(page.locator("h1")).toHaveText(`名單外球員 ${total} 人`);
 });
 
 test("back from #out restores picker", async ({ page }) => {
@@ -61,10 +70,9 @@ test("missing out data hides entry and redirects", async ({ page }) => {
     const { out, ...rest } = await res.json();
     await route.fulfill({ response: res, json: rest });
   });
-  await page.goto("/");
-  await expect(page.locator("#picker")).toBeVisible();
-  await expect(page.locator("#outLink")).toBeHidden();
   await page.goto("/#out");
   await expect(page.locator("#picker")).toBeVisible();
   await expect(page.locator("#outPage")).toBeHidden();
+  expect(page.url()).not.toMatch(/#out$/);
+  await expect(page.locator("#outLink")).toBeHidden();
 });
