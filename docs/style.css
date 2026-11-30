@@ -158,32 +158,32 @@ section.grp{margin-bottom:22px;scroll-margin-top:calc(var(--hh,150px) + 10px)}
 .gh .k b{font-family:var(--f-num);font-size:17px;color:var(--acc-ink);font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .tile{border:1px solid var(--line);border-radius:4px;padding:0;background:var(--paper);cursor:pointer;text-align:left;display:flex;flex-direction:column;overflow:hidden;min-width:0}
-.tile .pic{position:relative;width:100%;aspect-ratio:1/1;background:var(--tile);overflow:hidden;display:flex;align-items:center;justify-content:center}
-.tile .pic img{width:100%;height:100%;object-fit:cover;object-position:50% 10%;display:block}
-.tile .pic::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(to top,rgba(var(--shade-rgb),.62),rgba(var(--shade-rgb),0));pointer-events:none}
-.tile .pic.nopic::after{display:none}
+.tile .pic,.ocard .pic{position:relative;width:100%;aspect-ratio:1/1;background:var(--tile);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.tile .pic img,.ocard .pic img{width:100%;height:100%;object-fit:cover;object-position:50% 10%;display:block}
+.tile .pic::after,.ocard .pic::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(to top,rgba(var(--shade-rgb),.62),rgba(var(--shade-rgb),0));pointer-events:none}
+.tile .pic.nopic::after,.ocard .pic.nopic::after{display:none}
 .ph-no{font-family:var(--f-num);font-weight:700;font-size:34px;color:var(--muted)}
-.tile .no{position:absolute;left:6px;bottom:1px;z-index:1;font-family:var(--f-num);font-weight:700;font-size:22px;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.03em}
-.tile .pic.nopic .no{display:none}
-.tile .mk-tag{position:absolute;top:5px;left:5px;z-index:2;display:inline-flex;align-items:center;height:16px;padding:0 6px;font-family:var(--f-body);font-size:10px;font-weight:700;line-height:1;border-radius:4px;background:var(--acc);color:var(--on-acc);letter-spacing:.04em;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-.tile .mk-tag.fa{background:var(--paper);color:var(--ink)}
+.tile .no,.ocard .no{position:absolute;left:6px;bottom:1px;z-index:1;font-family:var(--f-num);font-weight:700;font-size:22px;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.tile .pic.nopic .no,.ocard .pic.nopic .no{display:none}
+.tile .mk-tag,.ocard .mk-tag{position:absolute;top:5px;left:5px;z-index:2;display:inline-flex;align-items:center;height:16px;padding:0 6px;font-family:var(--f-body);font-size:10px;font-weight:700;line-height:1;border-radius:4px;background:var(--acc);color:var(--on-acc);letter-spacing:.04em;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tile .mk-tag.fa,.ocard .mk-tag.fa{background:var(--paper);color:var(--ink)}
 /* One font and weight for every badge, so digits and 選秀 share a baseline and height. */
-.tile .mk-tag.dy{background:rgba(0,0,0,.42);color:#fff;letter-spacing:0;box-shadow:none}
-.tile .mk-tag.dy small{font:inherit;margin-left:1px}
-.tile .mk-age{position:absolute;right:6px;bottom:3px;z-index:1;color:#fff;text-align:right;line-height:1.05;text-shadow:0 1px 2px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
-.tile .mk-age b{font-family:var(--f-num);font-weight:700;font-size:17px}
-.tile .mk-age small{font-size:9px;font-weight:500;margin-left:1px}
-.tile .pic.nopic .mk-age{color:var(--muted);text-shadow:none}
+.tile .mk-tag.dy,.ocard .mk-tag.dy{background:rgba(0,0,0,.42);color:#fff;letter-spacing:0;box-shadow:none}
+.tile .mk-tag.dy small,.ocard .mk-tag.dy small{font:inherit;margin-left:1px}
+.tile .mk-age,.ocard .mk-age{position:absolute;right:6px;bottom:3px;z-index:1;color:#fff;text-align:right;line-height:1.05;text-shadow:0 1px 2px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
+.tile .mk-age b,.ocard .mk-age b{font-family:var(--f-num);font-weight:700;font-size:17px}
+.tile .mk-age small,.ocard .mk-age small{font-size:9px;font-weight:500;margin-left:1px}
+.tile .pic.nopic .mk-age,.ocard .pic.nopic .mk-age{color:var(--muted);text-shadow:none}
 .tile .tx{display:flex;flex-direction:column;min-width:0;padding:4px 7px 5px}
-.tile .nm{font-size:15px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.tile .nm,.ocard .nm{font-size:15px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
 .tile .nmr{display:flex;align-items:center;gap:5px;min-width:0}
 .tile .nmr .nm{min-width:0}
-.tile .sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .sub .sep{margin:0 .3em}
-.tile .stat{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.tile .sub,.ocard .sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .sub .sep,.ocard .sub .sep{margin:0 .3em}
+.tile .stat,.ocard .stat{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 /* sample-size tiers (roadmap P2-7): low .7 keeps >=3:1 on --paper in light and dark */
-.tile .stat.low{opacity:.7}
-.tile .stat.core{color:var(--text);font-weight:500}
+.tile .stat.low,.ocard .stat.low{opacity:.7}
+.tile .stat.core,.ocard .stat.core{color:var(--text);font-weight:500}
 .tile[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .tile[aria-pressed="true"] .tx{background:var(--acc)}
 .tile[aria-pressed="true"] .nm{color:var(--on-acc)}
@@ -209,20 +209,20 @@ section.grp{margin-bottom:22px;scroll-margin-top:calc(var(--hh,150px) + 10px)}
 .empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px;font-weight:500}
 @media (max-width:640px){
   .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-  .tile .no{font-size:18px;left:4px}
-  .tile .mk-age b{font-size:15px}
-  .tile .mk-tag{top:4px;left:4px;height:15px;padding:0 4px;font-size:9px;letter-spacing:-.02em}
+  .tile .no,.ocard .no{font-size:18px;left:4px}
+  .tile .mk-age b,.ocard .mk-age b{font-size:15px}
+  .tile .mk-tag,.ocard .mk-tag{top:4px;left:4px;height:15px;padding:0 4px;font-size:9px;letter-spacing:-.02em}
   .tile .mk-tag.dy small{margin-left:0}
   /* Narrow tiles: 3px text padding (.tx below) and proportional digits so 「二軍 ERA 12.96」 fits from 360px up. */
-  .tile .stat{font-size:10px;font-variant-numeric:normal;letter-spacing:-.02em}
+  .tile .stat,.ocard .stat{font-size:10px;font-variant-numeric:normal;letter-spacing:-.02em}
   .info{width:19px;height:19px;top:4px;right:4px}.info svg{width:10px;height:10px}
   .tile .tx{padding:3px 3px 4px}
-  .tile .nm{font-size:13px}
-  .tile .sub{font-size:10px;letter-spacing:-.05em}
-  .tile .sub .sep{margin:0}
+  .tile .nm,.ocard .nm{font-size:13px}
+  .tile .sub,.ocard .sub{font-size:10px;letter-spacing:-.05em}
+  .tile .sub .sep,.ocard .sub .sep{margin:0}
 }
 /* Very narrow phones: drop 選秀 so the year badge clears the ⓘ button (full text stays in title/aria). */
-@media (max-width:374px){.tile .mk-tag.dy small{display:none}.tile .stat{font-size:9.5px}}
+@media (max-width:374px){.tile .mk-tag.dy small{display:none}.tile .stat,.ocard .stat{font-size:9.5px}}
 
 /* stats */
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:20px}
@@ -431,28 +431,9 @@ a.btn{text-decoration:none}
 .outteam h3 small{font-family:var(--f-num);font-weight:700;font-size:15px;opacity:.85}
 .outgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .ocard{border:1px solid var(--line);border-radius:4px;background:var(--paper);display:flex;flex-direction:column;overflow:hidden;min-width:0}
-.ocard .pic{position:relative;width:100%;aspect-ratio:1/1;background:var(--tile);overflow:hidden;display:flex;align-items:center;justify-content:center}
-.ocard .pic img{width:100%;height:100%;object-fit:cover;object-position:50% 10%;display:block}
-.ocard .pic::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(to top,rgba(var(--shade-rgb),.62),rgba(var(--shade-rgb),0));pointer-events:none}
-.ocard .pic.nopic::after,.ocard .pic.nopic .no{display:none}
-.ocard .no{position:absolute;left:6px;bottom:1px;z-index:1;font-family:var(--f-num);font-weight:700;font-size:22px;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.03em}
-.ocard .mk-tag{position:absolute;top:5px;left:5px;z-index:2;display:inline-flex;align-items:center;height:16px;padding:0 6px;font-size:10px;font-weight:700;line-height:1;border-radius:4px;background:var(--acc);color:var(--on-acc);letter-spacing:.04em;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-.ocard .mk-tag.fa{background:var(--paper);color:var(--ink)}
-.ocard .mk-tag.dy{background:rgba(0,0,0,.42);color:#fff;letter-spacing:0;box-shadow:none}
-.ocard .mk-tag.dy small{font:inherit;margin-left:1px}
-.ocard .mk-age{position:absolute;right:6px;bottom:3px;z-index:1;color:#fff;text-align:right;line-height:1.05;text-shadow:0 1px 2px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
-.ocard .mk-age b{font-family:var(--f-num);font-weight:700;font-size:17px}
-.ocard .mk-age small{font-size:9px;font-weight:500;margin-left:1px}
-.ocard .pic.nopic .mk-age{color:var(--muted);text-shadow:none}
 /* team mark: top right (the tile's ⓘ corner), team card colours */
 .ocard .tm{position:absolute;top:5px;right:5px;z-index:2;height:16px;display:inline-flex;align-items:center;padding:0 5px;border-radius:4px;font-size:10px;font-weight:700;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .ocard .tx{display:flex;flex-direction:column;min-width:0;padding:4px 7px 2px}
-.ocard .nm{font-size:15px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
-.ocard .sub,.ocard .stat{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ocard .sub .sep{margin:0 .3em}
-.ocard .stat{font-size:10.5px;font-variant-numeric:tabular-nums}
-.ocard .stat.low{opacity:.7}
-.ocard .stat.core{color:var(--text);font-weight:500}
 /* fan keep rate: number + label, with a team-colour bar along the card's bottom edge */
 .ocard .rate{position:relative;margin-top:auto;display:flex;align-items:baseline;gap:4px;padding:2px 7px 7px;white-space:nowrap}
 .ocard .rate b{font-family:var(--f-num);font-weight:700;font-size:19px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -464,16 +445,9 @@ a.btn{text-decoration:none}
 @media (max-width:640px){
   .outgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
   .outteam h3{font-size:15px;padding:6px 10px 8px}
-  .ocard .no{font-size:18px;left:4px}
-  .ocard .mk-age b{font-size:15px}
-  .ocard .mk-tag,.ocard .tm{top:4px;height:15px;padding:0 4px;font-size:9px;letter-spacing:-.02em}
-  .ocard .mk-tag{left:4px}.ocard .tm{right:4px}
+  .ocard .tm{top:4px;right:4px;height:15px;padding:0 4px;font-size:9px;letter-spacing:-.02em} /* as the tile badge */
   .ocard .mk-tag.dy small{display:none} /* the team mark shares the top row */
   .ocard .tx{padding:3px 3px 1px}
-  .ocard .nm{font-size:13px}
-  .ocard .sub{font-size:10px;letter-spacing:-.05em}
-  .ocard .sub .sep{margin:0}
-  .ocard .stat{font-size:10px;font-variant-numeric:normal;letter-spacing:-.02em}
   .ocard .rate{flex-direction:column;gap:0;padding:1px 3px 6px}
   .ocard .rate b{font-size:17px}
   .ocard .rate small{font-size:9.5px;line-height:1.2}
