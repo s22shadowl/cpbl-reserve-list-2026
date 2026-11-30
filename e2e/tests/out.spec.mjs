@@ -4,7 +4,6 @@ import { TEAM, TEAMS, data } from "./helpers.mjs";
 const OFFICIAL = "**/official.sample.json";
 const official = data("official.sample.json");
 const outCount = Object.values(official.out).reduce((n, ids) => n + ids.length, 0);
-const total = outCount + (official.outOther || []).length;
 
 async function openOut(page) {
   await page.goto("/");
@@ -12,10 +11,10 @@ async function openOut(page) {
   await expect(page.locator("#outPage")).toBeVisible();
 }
 
-test("picker link opens #out with total from data", async ({ page }) => {
+test("picker link opens #out", async ({ page }) => {
   await openOut(page);
   expect(page.url()).toMatch(/#out$/);
-  await expect(page.locator("h1")).toHaveText(`名單外球員 ${total} 人`);
+  await expect(page.locator("h1")).toHaveText("六隊非保留總名單");
   await expect(page.locator(".ocard")).toHaveCount(outCount);
 });
 
@@ -54,7 +53,7 @@ test("direct first load of /#out shows the out page", async ({ page }) => {
   await expect(page.locator("#outPage")).toBeVisible();
   await expect(page.locator("#app")).toBeHidden();
   await expect(page.locator("#picker")).toBeHidden();
-  await expect(page.locator("h1")).toHaveText(`名單外球員 ${total} 人`);
+  await expect(page.locator("h1")).toHaveText("六隊非保留總名單");
 });
 
 test("back from #out restores picker", async ({ page }) => {
@@ -75,6 +74,12 @@ test("missing out data hides entry and redirects", async ({ page }) => {
   await expect(page.locator("#outPage")).toBeHidden();
   expect(page.url()).not.toMatch(/#out$/);
   await expect(page.locator("#outLink")).toBeHidden();
+  await page.goto(TEAM);
+  await expect(page.locator("#heroOff")).toBeVisible();
+  await expect(page.locator('#heroOff a[href="#out"]')).toHaveCount(0);
+  await page.locator("#tab-stats").click();
+  await expect(page.locator("#statsBody .ans")).toBeVisible();
+  await expect(page.locator('#statsBody a[href="#out"]')).toHaveCount(0);
 });
 
 test("back link returns to the picker", async ({ page }) => {
@@ -114,7 +119,7 @@ test("team page hero notice links to #out", async ({ page }) => {
   await page.goto(TEAM);
   await expect(page.locator(".tile").first()).toBeVisible();
   const link = page.locator('#heroOff a[href="#out"]');
-  await expect(link).toHaveText(`看六隊名單外球員 ${total} 人 →`);
+  await expect(link).toHaveText("六隊非保留總名單 →");
   await link.click();
   await expect(page.locator("#outPage")).toBeVisible();
   expect(page.url()).toMatch(/#out$/);
