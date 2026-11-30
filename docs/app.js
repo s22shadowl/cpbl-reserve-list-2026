@@ -97,6 +97,11 @@ function applyTheme(t){
 function teamFromHash(){const h=location.hash.replace("#","");return AVAIL.find(t=>t.slug===h||t.code===h)||null}
 function route(){
   closeTeamMenu($("teamMenu").contains(document.activeElement)); // e.g. the back button while it is open
+  if(location.hash==="#out"){
+    if(officialList&&officialList.out){T=null;showOut();return}
+    location.replace("#");return; // no official out list: back to the picker (the hashchange routes there)
+  }
+  $("outPage").hidden=true;
   const t=teamFromHash();
   if(!t){
     if(AVAIL.length===1){location.replace("#"+AVAIL[0].slug);return}
@@ -132,7 +137,64 @@ function showPicker(){
     g.append(el("a",{class:"tcard",href:"#"+t.slug,style},
       el("i",{class:"wm","aria-hidden":"true",text:t.en.split(" ").pop()}),el("span",{text:t.en}),el("b",{text:t.name})));
   }
+  const ol=$("outLink"),hasOut=!!(officialList&&officialList.out);
+  ol.hidden=!hasOut;if(hasOut)ol.textContent=`名單外球員 ${outTotal(officialList)} 人 →`;
 }
+
+// ---------- 名單外球員 (#out) ----------
+// Pure helpers (outRows, outSorted, outGroups, outTotal, OUT_REASON, outSortPref) come from out.js.
+function showOut(){
+  $("heroOff").hidden=true;
+  applyTheme(NEUTRAL);
+  $("kicker").textContent="CPBL · 2027 Reserve List";
+  $("h1").textContent=`名單外球員 ${outTotal(officialList)} 人`;
+  $("exempt").replaceChildren();$("teamSwBox").hidden=true;$("heroEx").hidden=true;
+  $("app").hidden=true;$("picker").hidden=true;$("outPage").hidden=false;
+  renderOut(outSortPref(store("rl-out-sort")));
+}
+// One card per out player: not a selection tile (no toggle, no detail dialog).
+function outCard(code,p,r){
+  const t=TEAMS.find(x=>x.code===code),c=cardColors(t);
+  const pic=photo(p,"pic","out"); // own slot: the team page's tiles hold their own nodes
+  pic.append(el("span",{class:"no",text:p.no}));
+  const badge=cornerBadge(p),age=ageOn(p.b,DATA.updated),note=cardNote(p,DATA.updated);
+  if(badge)pic.append(el("span",{class:"mk-tag "+badge.kind,"aria-hidden":"true",text:badge.text},badge.small?el("small",{text:badge.small}):null));
+  if(age!=null)pic.append(el("span",{class:"mk-age","aria-hidden":"true"},el("b",{text:age}),el("small",{text:"歲"})));
+  pic.append(el("span",{class:"tm","aria-hidden":"true",style:`background:${c.bg};color:${c.fg}`,text:t.short}));
+  const show=statsShown(DATA.teams[code]),line=show?statLine(p):null,tier=show?statTier(p):null;
+  const pct=r===null?null:Math.round(r*100)+"%";
+  const label=`${t.short} ${p.no} ${p.n} ${posLabel(p)} 球迷保留率 ${pct||"無資料"}`;
+  return el("div",{class:"ocard","data-id":p.id,role:"group","aria-label":label,title:tileTitle(p,show,false)+(note?"\n"+note:"")},pic,
+    el("span",{class:"tx"},
+      el("span",{class:"nm",text:p.n}),
+      el("span",{class:"sub"},posLabel(p),el("span",{class:"sep",text:"·"}),p.l),
+      line&&el("span",{class:"stat"+(tier?" "+tier:""),text:line})),
+    el("span",{class:"rate"},el("b",{text:pct||NO_VALUE}),el("small",{text:"球迷保留"}),
+      el("i",{"aria-hidden":"true",style:`width:${r===null?0:(r*100).toFixed(1)}%;background:${c.bg}`})));
+}
+// 「另有 林哲瑄、陳鏞基（引退）、王威晨（FA）不在可選名單，未列卡片。」
+function outOtherText(other){
+  const parts=Object.keys(OUT_REASON).map(k=>[k,other.filter(x=>x.reason===k).map(x=>x.name)])
+    .filter(([,names])=>names.length).map(([k,names])=>`${names.join("、")}（${OUT_REASON[k]}）`);
+  return `另有 ${parts.join("、")}不在可選名單，未列卡片。`;
+}
+function renderOut(v){
+  for(const b of document.querySelectorAll(".outsort"))b.setAttribute("aria-pressed",String(b.dataset.v===v));
+  const order=TEAMS.map(t=>t.code),rows=outRows(officialList,DATA.teams,RESULTS);
+  const grid=rs=>el("div",{class:"outgrid"},...rs.map(x=>outCard(x.code,x.p,x.r)));
+  const body=$("outBody");
+  if(v==="all")body.replaceChildren(grid(outSorted(rows,order)));
+  else body.replaceChildren(...outGroups(rows,order).map(g=>{
+    const t=TEAMS.find(x=>x.code===g.code),c=cardColors(t);
+    return el("section",{class:"outteam","data-team":g.code},
+      el("h3",{style:`background:${c.bg};color:${c.fg};box-shadow:inset 0 -3px 0 ${c.stripe}`},el("span",{text:t.name}),el("small",{text:g.rows.length+" 人"})),
+      grid(g.rows));
+  }));
+  const foot=$("outFoot"),other=officialList.outOther||[];foot.replaceChildren();
+  if(other.length)foot.append(el("p",{class:"outother",text:outOtherText(other)}));
+  if(officialList.league)foot.append(el("p",{},el("a",{class:"outsrc",href:officialList.league,target:"_blank",rel:"noopener",text:"依中職契約保留球員名簿"})));
+}
+for(const b of document.querySelectorAll(".outsort"))b.onclick=()=>{store("rl-out-sort",b.dataset.v);renderOut(b.dataset.v)};
 function renderExempt(){
   const ex=$("exempt");ex.replaceChildren();
   const e=DATA.teams[T.code].exempt||{};
@@ -465,6 +527,7 @@ function renderStats(){
   // Hit rate from the local draft (P3-4); fan average, consensus and upsets from the final results.
   const ans=clubKept?offAnswer({roster:ROSTER,counts:cnt,N,saved:myList(),official:[...clubKept],cmp:sortP}):null;
   if(ans)box.append(answerBlock(ans,N));
+  if(ans&&officialList.out)box.append(el("a",{class:"outlink",href:"#out",text:"看六隊名單外球員 →"}));
   if(!N){
     box.append(el("div",{class:"empty"},el("b",{text:"沒有球迷送出"+T.name+"的名單"})));
     return;

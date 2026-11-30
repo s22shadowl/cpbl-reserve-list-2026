@@ -39,6 +39,16 @@
 <main class="in picker" id="picker" hidden>
   <h2>選一支球隊</h2>
   <div class="tgrid" id="tgrid"></div>
+  <a class="outlink" id="outLink" href="#out" hidden></a>
+</main>
+
+<main class="in outpage" id="outPage" hidden>
+  <div class="outbar">
+    <div class="outsorts" role="group" aria-label="排序"><button type="button" class="outsort" data-v="team" aria-pressed="true">依隊伍</button><button type="button" class="outsort" data-v="all" aria-pressed="false">全部</button></div>
+    <span class="hint">依球迷保留率由高到低</span>
+  </div>
+  <div id="outBody"></div>
+  <div class="outfoot" id="outFoot"></div>
 </main>
 
 <div id="app" hidden>
@@ -101,6 +111,7 @@
 <script src="status.js"></script>
 <script src="prefs.js"></script>
 <script src="official.js"></script>
+<script src="out.js"></script>
 <script src="mine.js"></script>
 <script src="listmode.js"></script>
 <script src="press.js"></script>
