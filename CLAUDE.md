@@ -6,7 +6,7 @@
 
 - 前端：GitHub Pages，`main` 分支的 `docs/` → https://s22shadowl.github.io/cpbl-reserve-list-2026/
 - 後端（已停用）：Cloudflare Worker `cpbl-reserve-2026-api` 已於 2026-11-30 刪除（程式碼仍在 `worker/`）；D1 `cpbl-reserve-2026` 待確認備份後刪除。
-- **2026-11-30 送出截止後轉為純前端（roadmap P3-4）**：前端只讀 `docs/data/results.json`（`node scripts/results.mjs <picks.json>` 從正式 D1 匯出的名單產生，不含 voter／ip_hash），不再呼叫 Worker；本機讀 `results.sample.json`（`node scripts/results.mjs --sample`）。個人對答案用本機草稿（localStorage）比對。Worker 與 D1 等前端上線後停用，D1 完整備份放在 repo 外。
+- **2026-11-30 送出截止後轉為純前端（roadmap P3-4）**：前端只讀 `docs/data/results.json`（`node scripts/results.mjs <picks.json>` 從正式 D1 匯出的名單產生，不含 voter／ip_hash），不再呼叫 Worker；本機也讀同一份正式資料（2026-11-30 移除 `*.sample.json`）。個人對答案用本機草稿（localStorage）比對。Worker 與 D1 等前端上線後停用，D1 完整備份放在 repo 外。
 
 ## 更新球員資料
 
@@ -30,13 +30,13 @@
 - `docs/flags.js`：`LOCAL_HOSTS`／`IS_LOCAL` 是判斷本機的唯一來源；`FLAGS.official` 自 2026-11-30 起全站開啟，正式站的 `official.json` 只放已公布的隊伍。
 - 新增一隊官方名單：`scraper/official/2027.json` 的名單 = 可選名單扣掉新聞列出的名單外球員，必須剛好 60 人，並在 `sources` 記下新聞網址與名單外姓名；接著 `python -m scraper.official`、`scraper.check`。
 - 名單外球員總覽（`#out`）：`2027.json` 的 `out`（可選的名單外球員 ID）與 `outOther`（引退、FA 等不做卡片者）是聯盟非保留名簿；新增或修正時兩者都要對照名簿，`scraper.check` 只驗 `out` 的 ID 在名單內。
-- 本機開啟時讀 `docs/data/official.sample.json`（`poetry run python -m scraper.official --sample` 產生，刻意 commit），正式站開啟後讀 `docs/data/official.json`。
+- 本機與正式站都讀 `docs/data/official.json`；`IS_LOCAL` 只用來在本機略過 Web Analytics。
 
 ## 測試
 
 - 測試：`poetry run pytest`（scraper）、`node --test tests/frontend/*.test.mjs`（前端；Node 24 不接受只給目錄）、`node --test scripts/*.test.mjs`（`results.json` 產生器）、`cd e2e && npm test`（E2E，Playwright）。`worker/` 的測試隨 Worker 停用不再維護。
 - 前端覆蓋率：`node --test --experimental-test-coverage tests/frontend/*.test.mjs`（測試以 vm 載入 `docs/*.js` 時 `filename` 要給絕對路徑，覆蓋率才會算到該檔）。
-- **E2E 必跑**：改動前端流程（`docs/app.js` 的按鈕、分頁、統計、對答案、localStorage）後一律跑 `cd e2e && npm test` 並全數通過才合併。單元測試只涵蓋純函式，串接層的 bug 只有 E2E 抓得到。P3-4 後 E2E 只啟動靜態伺服器（8081），讀 `*.sample.json`，不需要 Worker。
+- **E2E 必跑**：改動前端流程（`docs/app.js` 的按鈕、分頁、統計、對答案、localStorage）後一律跑 `cd e2e && npm test` 並全數通過才合併。單元測試只涵蓋純函式，串接層的 bug 只有 E2E 抓得到。P3-4 後 E2E 只啟動靜態伺服器（8081），讀正式的 `official.json` 與 `results.json`，不需要 Worker；期望值一律從資料算，不寫死。
 - E2E 預設在刪減模式（整隊全選）下跑；只有挑選模式的行為（60 人上限 toast、名額不足）透過介面切換，用 `e2e/tests/helpers.mjs` 的 `usePickMode`。
 - CSS／版面檢查用兩位富邦球員：帕蘇拉塔基斯利尼安（名字最長）與劉俊豪（標籤只有一列）。
 

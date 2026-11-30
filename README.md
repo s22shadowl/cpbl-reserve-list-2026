@@ -37,7 +37,8 @@ docs/                 前端
   listmode.js, press.js, shot.js   純函式模組
   og.png              連結預覽圖（scripts/og.mjs 產生）
   data/teams.json     各隊球員資料（scraper 產生）
-  data/official.sample.json  開發用假官方名單
+  data/official.json  官方名單（scraper.official 產生）
+  data/results.json   球迷名單最終統計（scripts/results.mjs 產生）
   photos/             球員照片（scraper 產生）
 worker/               Cloudflare Worker
   src/index.js        API
@@ -55,7 +56,7 @@ e2e/                  Playwright E2E 測試
 
 ## 本機開發
 
-需要 Node.js 與 Python 3.12（Poetry）。前端在 localhost 開啟時讀 `official.sample.json` 與 `results.sample.json`（`node scripts/results.mjs --sample` 產生）。以下 Worker 指令只在送出期間（P3-4 之前）需要。
+需要 Node.js 與 Python 3.12（Poetry）。前端在 localhost 開啟時與正式站讀同一份 `official.json` 與 `results.json`。以下 Worker 指令只在送出期間（P3-4 之前）需要。
 
 ```bash
 cd worker
