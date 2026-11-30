@@ -11,14 +11,8 @@ function flagsOn(hostname) {
   vm.runInContext(readFileSync(src, "utf8"), ctx, { filename: fileURLToPath(src) });
   return vm.runInContext("FLAGS", ctx);
 }
-test("official is on for localhost and 127.0.0.1", () => {
-  assert.equal(flagsOn("localhost").official, true);
-  assert.equal(flagsOn("127.0.0.1").official, true);
-});
-test("official is off on the production site and other hosts", () => {
-  assert.equal(flagsOn("s22shadowl.github.io").official, false);
-  assert.equal(flagsOn("127.0.0.2").official, false);
-  assert.equal(flagsOn("").official, false);
+test("official is on everywhere once the lists are out (2026-11-30)", () => {
+  for (const h of ["localhost", "127.0.0.1", "s22shadowl.github.io", ""]) assert.equal(flagsOn(h).official, true);
 });
 function isLocal(hostname) {
   const ctx = vm.createContext({ location: { hostname } });

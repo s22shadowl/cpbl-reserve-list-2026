@@ -27,7 +27,8 @@
 
 ## 功能開關與官方名單（P1-3）
 
-- `docs/flags.js`：`LOCAL_HOSTS`／`IS_LOCAL` 是判斷本機的唯一來源；`FLAGS.official` 目前只在本機開啟。
+- `docs/flags.js`：`LOCAL_HOSTS`／`IS_LOCAL` 是判斷本機的唯一來源；`FLAGS.official` 自 2026-11-30 起全站開啟，正式站的 `official.json` 只放已公布的隊伍。
+- 新增一隊官方名單：`scraper/official/2027.json` 的名單 = 可選名單扣掉新聞列出的名單外球員，必須剛好 60 人，並在 `sources` 記下新聞網址與名單外姓名；接著 `python -m scraper.official`、`scraper.check`。Worker 已全域鎖定（`LOCKED = "true"`，已部署）。
 - 本機開啟時讀 `docs/data/official.sample.json`（`poetry run python -m scraper.official --sample` 產生，刻意 commit），正式站開啟後讀 `docs/data/official.json`。
 - 上線步驟見 roadmap P1-3。公布後鎖定送出（roadmap P1-6）：`worker/wrangler.toml` 的 `[vars] LOCKED` 改為 `"true"` 並部署 Worker 後，`POST /picks` 回 403 `locked`，`/mine` 回傳 `locked`，前端據此停用送出（Worker 是唯一來源）。**上線時先部署鎖定的 Worker，再推開啟 `FLAGS.official` 的前端**。
 
