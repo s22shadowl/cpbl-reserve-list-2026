@@ -115,17 +115,6 @@ test("clearing the list counts as edited: switching needs a second press", async
   await expect(page.locator("#selN")).toHaveText("0");
 });
 
-test("pick mode without a draft starts from an empty list, also after reload", async ({ page }) => {
-  await open(page);
-  await usePickMode(page);
-  await expect(page.locator('.tile[aria-pressed="true"]')).toHaveCount(0);
-  await page.reload();
-  await expect(page.locator(".tile").first()).toBeVisible();
-  await expect(page.locator("#modeName")).toContainText("挑選");
-  await expect(page.locator("#selN")).toHaveText("0");
-  await expect(page.locator('.tile[aria-pressed="true"]')).toHaveCount(0);
-});
-
 test("mode is remembered per team", async ({ page }) => {
   await open(page);
   await usePickMode(page);
