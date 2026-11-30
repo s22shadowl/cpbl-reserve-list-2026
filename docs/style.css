@@ -157,7 +157,7 @@ section.grp{margin-bottom:22px;scroll-margin-top:calc(var(--hh,150px) + 10px)}
 .gh .bulk[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
 .gh .k b{font-family:var(--f-num);font-size:17px;color:var(--acc-ink);font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.tile{border:1px solid var(--line);border-radius:4px;padding:0;background:var(--paper);cursor:pointer;text-align:left;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.tile,.ocard{border:1px solid var(--line);border-radius:4px;padding:0;background:var(--paper);cursor:pointer;text-align:left;display:flex;flex-direction:column;overflow:hidden;min-width:0}
 .tile .pic,.ocard .pic{position:relative;width:100%;aspect-ratio:1/1;background:var(--tile);overflow:hidden;display:flex;align-items:center;justify-content:center}
 .tile .pic img,.ocard .pic img{width:100%;height:100%;object-fit:cover;object-position:50% 10%;display:block}
 .tile .pic::after,.ocard .pic::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(to top,rgba(var(--shade-rgb),.62),rgba(var(--shade-rgb),0));pointer-events:none}
@@ -379,6 +379,8 @@ section.grp{margin-bottom:22px;scroll-margin-top:calc(var(--hh,150px) + 10px)}
 a.btn{text-decoration:none}
 /* official-list answer key (P1-3) */
 .hero .hero-off{margin-top:10px;font-weight:500;color:var(--on-band);border-left:3px solid var(--hi);padding-left:10px}
+.hero .hero-off a{color:inherit;font-weight:700;text-underline-offset:3px;white-space:nowrap}
+.hero .hero-off a:focus-visible{outline:2px solid var(--on-band);outline-offset:2px}
 .cd{flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
 .cd.keep{background:var(--ink);color:var(--page)}
 .cd.drop{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
@@ -413,13 +415,19 @@ a.btn{text-decoration:none}
 .ans>.hint{margin:10px 0 0}
 @media (max-width:640px){.ags,.dcs{grid-template-columns:1fr}.hit .big b{font-size:34px}.ans{padding-inline:12px}.rank.club .rk .nm small{display:none}}
 
-/* 名單外球員 (#out): entry links, sort toggle, team sections and plain (non-interactive) cards sized like .tile */
-.outlink{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;padding:12px 14px;background:var(--paper);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-weight:700;font-size:15px;text-decoration:none}
-.outlink:hover{border-color:var(--ink)}
-.outlink:focus-visible{outline:2px solid var(--acc-ink);outline-offset:2px}
-#statsBody>.outlink{margin:-8px 0 20px}
+/* 名單外球員 (#out): entry cards (a .tcard: picker below the grid, stats tab after the answer block), back link,
+   sort toggle, team sections linking to the team, and cards sized like .tile that open the player dialog */
+.outlink{margin-top:10px}
+#outLink{padding-right:48px} /* the picker card: arrow on the right, watermark beside it */
+.outlink span{font-family:inherit;letter-spacing:0;text-transform:none;font-size:13px}
+.outlink .go,.outteam h3 .go{font-style:normal;font-weight:700}
+#outLink .wm{right:50px}
+#outLink .go{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:24px;line-height:1}
+#statsBody>.outlink{margin:-8px 0 20px;min-height:0}
 .outpage{padding-block:20px 40px}
 .outbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-bottom:14px}
+.outback{color:var(--acc-ink);font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
+.outback:hover{text-decoration:underline}
 .outsorts{display:flex;gap:6px}
 /* the top bar's skewed position tabs, on the page instead of the band */
 .outsort{min-width:72px;border:0;background:var(--paper);color:var(--muted);padding:6px 14px;cursor:pointer;transform:skewX(-10deg);font-size:14px;font-weight:700;box-shadow:inset 0 0 0 1px var(--line)}
@@ -427,10 +435,14 @@ a.btn{text-decoration:none}
 .outsort[aria-pressed="true"]{background:var(--ink);color:var(--paper);box-shadow:none}
 .outsort:focus-visible{outline:2px solid var(--acc-ink);outline-offset:2px}
 .outteam{margin-bottom:22px}
-.outteam h3{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;padding:7px 12px 9px;border-radius:4px;font-size:16px;font-weight:700}
+.outteam h3{margin:0 0 8px;font-size:16px;font-weight:700}
+.outteam h3 a{display:flex;align-items:baseline;gap:10px;padding:7px 12px 9px;border-radius:4px;text-decoration:none}
+.outteam h3 .go{margin-left:auto;font-size:16px}
+.outteam h3 a:hover{filter:brightness(1.08)}
+.outteam h3 a:focus-visible{outline:2px solid var(--acc-ink);outline-offset:2px}
 .outteam h3 small{font-family:var(--f-num);font-weight:700;font-size:15px;opacity:.85}
 .outgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.ocard{border:1px solid var(--line);border-radius:4px;background:var(--paper);display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.ocard:hover{border-color:var(--acc)}
 /* team mark: top right (the tile's ⓘ corner), team card colours */
 .ocard .tm{position:absolute;top:5px;right:5px;z-index:2;height:16px;display:inline-flex;align-items:center;padding:0 5px;border-radius:4px;font-size:10px;font-weight:700;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .ocard .tx{display:flex;flex-direction:column;min-width:0;padding:4px 7px 2px}
@@ -444,7 +456,8 @@ a.btn{text-decoration:none}
 .outfoot a{color:var(--acc-ink)}
 @media (max-width:640px){
   .outgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-  .outteam h3{font-size:15px;padding:6px 10px 8px}
+  .outteam h3{font-size:15px}
+  .outteam h3 a{padding:6px 10px 8px}
   .ocard .tm{top:4px;right:4px;height:15px;padding:0 4px;font-size:9px;letter-spacing:-.02em} /* as the tile badge */
   .ocard .mk-tag.dy small{display:none} /* the team mark shares the top row */
   .ocard .tx{padding:3px 3px 1px}

@@ -138,11 +138,21 @@ function showPicker(){
       el("i",{class:"wm","aria-hidden":"true",text:t.en.split(" ").pop()}),el("span",{text:t.en}),el("b",{text:t.name})));
   }
   const ol=$("outLink"),hasOut=!!(officialList&&officialList.out);
-  ol.hidden=!hasOut;if(hasOut)ol.textContent=`名單外球員 ${outTotal(officialList)} 人 →`;
+  ol.hidden=!hasOut;
+  if(hasOut)outEntry(ol,{bg:NEUTRAL.band,fg:WHITE,stripe:NEUTRAL.hi},"六隊名單外球員與球迷保留率",true);
 }
 
 // ---------- 名單外球員 (#out) ----------
 // Pure helpers (outRows, outSorted, outGroups, outTotal, OUT_REASON, outSortPref) come from out.js.
+// Entry card to #out (picker: neutral, stats tab: the team's card colours), drawn like the picker's .tcard.
+// a = the <a href="#out"> to fill (the picker's static #outLink, or a new one).
+function outEntry(a,c,sub,arrow){
+  a.className="tcard outlink";a.style.cssText=`background:${c.bg};color:${c.fg};box-shadow:inset 0 -3px 0 ${c.stripe}`;
+  a.replaceChildren(el("i",{class:"wm","aria-hidden":"true",text:"OUT"}),
+    el("b",{text:`名單外球員 ${outTotal(officialList)} 人`}),el("span",{text:sub}),
+    ...(arrow?[el("i",{class:"go","aria-hidden":"true",text:"→"})]:[]));
+  return a;
+}
 function showOut(){
   $("heroOff").hidden=true;
   applyTheme(NEUTRAL);
@@ -152,7 +162,7 @@ function showOut(){
   $("app").hidden=true;$("picker").hidden=true;$("outPage").hidden=false;
   renderOut(outSortPref(store("rl-out-sort")));
 }
-// One card per out player: not a selection tile (no toggle, no detail dialog).
+// One card per out player: not a selection tile (no toggle); a click opens the player dialog.
 function outCard(code,p,r){
   const t=TEAMS.find(x=>x.code===code),c=cardColors(t);
   const pic=photo(p,"pic","out"); // own slot: the team page's tiles hold their own nodes
@@ -164,13 +174,15 @@ function outCard(code,p,r){
   const show=statsShown(DATA.teams[code]),line=show?statLine(p):null,tier=show?statTier(p):null;
   const pct=r===null?null:Math.round(r*100)+"%";
   const label=`${t.short} ${p.no} ${p.n} ${posLabel(p)} 球迷保留率 ${pct||"無資料"}`;
-  return el("div",{class:"ocard","data-id":p.id,role:"group","aria-label":label,title:tileTitle(p,show,false)+(note?"\n"+note:"")},pic,
+  const b=el("button",{type:"button",class:"ocard","data-id":p.id,"aria-label":label,title:tileTitle(p,show,false)+(note?"\n"+note:"")},pic,
     el("span",{class:"tx"},
       el("span",{class:"nm",text:p.n}),
       el("span",{class:"sub"},posLabel(p),el("span",{class:"sep",text:"·"}),p.l),
       line&&el("span",{class:"stat"+(tier?" "+tier:""),text:line})),
     el("span",{class:"rate"},el("b",{text:pct||NO_VALUE}),el("small",{text:"球迷保留"}),
       el("i",{"aria-hidden":"true",style:`width:${r===null?0:(r*100).toFixed(1)}%;background:${c.bg}`})));
+  b.onclick=()=>openDetail(p,b,false,t);
+  return b;
 }
 // 「另有 林哲瑄、陳鏞基（引退）、王威晨（FA）不在可選名單，未列卡片。」
 function outOtherText(other){
@@ -187,7 +199,8 @@ function renderOut(v){
   else body.replaceChildren(...outGroups(rows,order).map(g=>{
     const t=TEAMS.find(x=>x.code===g.code),c=cardColors(t);
     return el("section",{class:"outteam","data-team":g.code},
-      el("h3",{style:`background:${c.bg};color:${c.fg};box-shadow:inset 0 -3px 0 ${c.stripe}`},el("span",{text:t.name}),el("small",{text:g.rows.length+" 人"})),
+      el("h3",{},el("a",{href:"#"+t.slug,style:`background:${c.bg};color:${c.fg};box-shadow:inset 0 -3px 0 ${c.stripe}`},
+        el("span",{text:t.name}),el("small",{text:g.rows.length+" 人"}),el("i",{class:"go","aria-hidden":"true",text:"→"}))),
       grid(g.rows));
   }));
   const foot=$("outFoot"),other=officialList.outOther||[];foot.replaceChildren();
@@ -527,7 +540,7 @@ function renderStats(){
   // Hit rate from the local draft (P3-4); fan average, consensus and upsets from the final results.
   const ans=clubKept?offAnswer({roster:ROSTER,counts:cnt,N,saved:myList(),official:[...clubKept],cmp:sortP}):null;
   if(ans)box.append(answerBlock(ans,N));
-  if(ans&&officialList.out)box.append(el("a",{class:"outlink",href:"#out",text:"看六隊名單外球員 →"}));
+  if(ans&&officialList.out)box.append(outEntry(el("a",{href:"#out"}),cardColors(T),"六隊名單外球員與球迷保留率 →",false));
   if(!N){
     box.append(el("div",{class:"empty"},el("b",{text:"沒有球迷送出"+T.name+"的名單"})));
     return;
@@ -663,7 +676,8 @@ function withSvg(e,svg){e.insertAdjacentHTML("beforeend",svg);return e}
 // So the scrim closes only when the press also started on it, and after a long-press the first click inside is dropped
 // (a new press inside clears that).
 let detailDown=null,detailEat=false;
-function openDetail(p,opener,byPress){
+// team: the player's team (the team page's T by default; #out passes the card's team, T is null there).
+function openDetail(p,opener,byPress,team=T){
   modalOpener=opener||null;detailDown=null;detailEat=!!byPress;
   const shown=l=>l.shown?{class:"shown"}:{},tb=detailTable(p),tier=tierNote(p);
   const x=withSvg(el("button",{type:"button",class:"detail-x","aria-label":"關閉"}),SVG_X);x.onclick=closeDetail;
@@ -672,7 +686,7 @@ function openDetail(p,opener,byPress){
     el("tbody",{},...tb.rows.map(r=>el("tr",{},el("th",{scope:"row",text:r.label}),...r.values.map((v,i)=>el("td",{...shown(tb.levels[i]),text:v}))))));
   $("detailBody").replaceChildren(x,
     el("div",{class:"hd"},el("span",{class:"wm","aria-hidden":"true",text:p.no}),photo(p,"av","detail"), // own slot: the tile behind the dialog (pic) and the kept stats ranking (av) hold their own nodes
-      el("div",{class:"hc"},el("span",{class:"tm","aria-hidden":"true",text:T.en}),
+      el("div",{class:"hc"},el("span",{class:"tm","aria-hidden":"true",text:team.en}),
         el("h3",{id:"detailT",class:isLongName(p.n)?"long":""},el("span",{class:"n",text:p.no})," ",p.n),
         el("ul",{class:"meta"},...detailChips(p,DATA.updated,posLabel(p)).map(c=>el("li",c.kind?{class:c.kind,text:c.text}:{text:c.text}))))),
     el("div",{class:"bd"},el("div",{class:"sec",text:DATA.updated.slice(0,4)+" SEASON"}),
@@ -794,7 +808,8 @@ function showOfficialCopy(){
   const h=$("heroOff");
   if(!T||!clubKept){h.hidden=true;return}
   const d=offDate(officialList.updated);
-  h.textContent=`球團的 ${officialList.season||2027} 年度保留名單${d?"（"+d+"）":""}已公布，送出已截止，可到「大家的統計」對答案。`;
+  h.replaceChildren(`球團的 ${officialList.season||2027} 年度保留名單${d?"（"+d+"）":""}已公布，送出已截止，可到「大家的統計」對答案。`);
+  if(officialList.out)h.append(" ",el("a",{href:"#out",text:`看六隊名單外球員 ${outTotal(officialList)} 人 →`}));
   h.hidden=false;
 }
 
