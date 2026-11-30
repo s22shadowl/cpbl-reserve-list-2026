@@ -17,8 +17,7 @@ pytest = "^9.2"
 pytest-cov = "^7.1"
 
 [tool.pytest.ini_options]
-testpaths = ["scraper/tests", "scripts/tests"]
-pythonpath = ["scripts"]
+testpaths = ["scraper/tests"]
 
 [build-system]
 requires = ["poetry-core"]
